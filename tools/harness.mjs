@@ -139,6 +139,10 @@ export async function openPage(cdp, url, { width = 393, height = 852, scale = 3,
   await page.send('Page.enable');
   await page.send('Runtime.enable');
   await page.send('Log.enable');
+  /* A reused Chrome profile will happily serve a stale cached script, which
+     makes a live-site check pass against yesterday's build. */
+  await page.send('Network.enable').catch(() => {});
+  await page.send('Network.setCacheDisabled', { cacheDisabled: true }).catch(() => {});
   await page.send('Emulation.setDeviceMetricsOverride', {
     width, height, deviceScaleFactor: scale, mobile,
     screenWidth: width, screenHeight: height
@@ -187,11 +191,13 @@ export async function evaluate(page, expression) {
 }
 
 export async function screenshot(page, file, opts = {}) {
-  const res = await page.send('Page.captureScreenshot', {
+  const params = {
     format: 'png',
     captureBeyondViewport: opts.fullPage || false,
     fromSurface: true
-  });
+  };
+  if (opts.clip) params.clip = { ...opts.clip, scale: 1 };
+  const res = await page.send('Page.captureScreenshot', params);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, Buffer.from(res.data, 'base64'));
   return file;
