@@ -2,11 +2,15 @@
  * Love Gacha — app controller.
  * iPhone-first gacha machine for couples: pick a prize with real odds,
  * edit the prize list, share the machine with your partner.
+ *
+ * Every human-readable string comes from js/i18n.js, so switching the language
+ * in Settings re-renders the whole machine without a reload.
  */
 (function () {
   'use strict';
 
   var M = window.LoveGacha;
+  var I = window.LoveGachaI18n;
   var Sound = window.LoveGachaSound;
   var FxLib = window.LoveGachaFx;
 
@@ -16,6 +20,42 @@
   var musicStarted = false;
   var $ = function (id) { return document.getElementById(id); };
   var reduceMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+  /* --------------------------------------------------------------- i18n */
+
+  // Short alias so the render code below stays readable.
+  function t(key, vars) { return I.t(key, vars); }
+
+  function currentLocale() {
+    // state.lang === 'auto' resolves against the browser each time, so a user
+    // who switches their phone language gets the matching interface on reload.
+    return I.resolve(state && state.lang, navigator.languages || navigator.language);
+  }
+
+  function applyLang() {
+    var locale = currentLocale();
+    I.setLocale(locale);
+    var lang = locale === 'en' ? 'en' : 'zh-Hant-HK';
+    document.documentElement.setAttribute('lang', lang);
+    document.title = t('meta.title');
+    var desc = $('metaDesc');
+    if (desc) desc.setAttribute('content', t('meta.desc'));
+    var ogT = $('ogTitle');
+    if (ogT) ogT.setAttribute('content', t('meta.ogTitle'));
+    var ogD = $('ogDesc');
+    if (ogD) ogD.setAttribute('content', t('meta.ogDesc'));
+    var gate = $('gateTitle');
+    if (gate) gate.textContent = t('gate.title');
+    var gateSub = $('gateSub');
+    if (gateSub) gateSub.textContent = t('gate.sub');
+    $('btnMusic').setAttribute('aria-label', t('a11y.music'));
+    $('btnSound').setAttribute('aria-label', t('a11y.sound'));
+    $('btnSettings').setAttribute('aria-label', t('a11y.settings'));
+    $('screenPlay').setAttribute('aria-label', t('a11y.machine'));
+    document.querySelectorAll('[data-close]').forEach(function (el) {
+      if (el.classList.contains('icon-btn')) el.setAttribute('aria-label', t('a11y.close'));
+    });
+  }
 
   /* --------------------------------------------------------------- helpers */
 
@@ -58,18 +98,65 @@
 
   function tierOf(id) { return M.TIER_BY_ID[id] || M.TIER_BY_ID.common; }
 
+  // Tier copy is language-dependent, so read it through the dictionary.
+  function tierTier(id) { return I.tier(id); }
+
   /* ------------------------------------------------------------- rendering */
 
+  function renderStatic() {
+    // Everything that lives in index.html and is not rebuilt by another render.
+    $('btnSpinLabel').textContent = busy ? t('spin.spinning') : (currentSpinLabel || t('spin.start'));
+    $('btnEdit').textContent = t('dock.edit');
+    $('btnOdds').textContent = t('dock.odds');
+    $('btnShare').textContent = t('dock.share');
+    $('btnHistory').textContent = t('dock.history');
+    $('btnPreset').textContent = t('dock.preset');
+    $('btnAgain').innerHTML = '<span class="btn__shine" aria-hidden="true"></span>' + t('reveal.again');
+    $('btnClaim').textContent = t('reveal.claim');
+    $('btnAccept').textContent = t('reveal.accept');
+    $('editTitle').textContent = t('editor.title');
+    $('editHint').innerHTML = t('editor.hint');
+    $('btnAddPrize').textContent = t('editor.add');
+    $('btnBalanced').textContent = t('editor.balanced');
+    $('btnEditDone').textContent = t('editor.done');
+    $('oddsTitle').textContent = t('odds.title');
+    $('oddsHint').textContent = t('odds.hint');
+    $('btnOddsEdit').textContent = t('odds.edit');
+    $('historyTitle').textContent = t('history.title');
+    $('historyHint').textContent = t('history.hint');
+    $('btnClearHistory').textContent = t('history.clear');
+    $('shareTitle').textContent = t('share.title');
+    $('shareHint').textContent = t('share.hint');
+    $('btnShareNative').textContent = t('share.native');
+    $('settingsTitle').textContent = t('settings.title');
+    $('btnResetAll').textContent = t('settings.reset');
+    $('balancedTitle').textContent = t('balanced.title');
+    $('balancedHint').textContent = t('balanced.hint');
+    $('btnApplyBalanced').textContent = t('balanced.apply');
+    $('welcomeTitle').textContent = t('welcome.title');
+    $('welcomeHint').textContent = t('welcome.hint');
+    /* Only buttons carry a label — the scrim also has data-close and would
+       otherwise get its own caption painted into the top-left corner. */
+    document.querySelectorAll('button[data-close]:not(.icon-btn)').forEach(function (el) {
+      var id = el.getAttribute('data-close');
+      var key = id === 'sheetOdds' ? 'odds.ok' : id === 'sheetHistory' ? 'history.close' :
+        id === 'sheetShare' ? 'share.close' : id === 'sheetBalanced' ? 'balanced.cancel' :
+          id === 'sheetEdit' ? 'editor.done' : id === 'sheetSettings' ? 'settings.done' : null;
+      if (key) el.textContent = t(key);
+    });
+  }
+
+  var currentSpinLabel = null;
+
   function renderForWhom() {
-    var map = {
-      bf: { line: 'FOR MY BF 💙', title: '今晚抽到<br>什么好东西？', sub: '点击下面的按钮，命运开始转动（大概）' },
-      gf: { line: 'FOR MY GF 💗', title: '今晚抽到<br>什么好东西？', sub: '点击下面的按钮，命运开始转动（大概）' },
-      both: { line: 'FOR US 💞', title: '今晚抽到<br>什么好东西？', sub: '两个人一起抽，输的人请喝奶茶' },
-      '': { line: 'LOVE GACHA', title: '今晚抽到<br>什么好东西？', sub: '点击下面的按钮，命运开始转动（大概）' }
-    };
-    var conf = map[state.forWhom] || map[''];
-    if (state.toName) conf = Object.assign({}, conf, { line: 'FOR ' + state.toName.toUpperCase() });
-    $('forLine').textContent = conf.line;
+    var key = state.forWhom === 'bf' ? 'bf' : state.forWhom === 'gf' ? 'gf' : state.forWhom === 'both' ? 'both' : 'none';
+    var conf = I.get('hero.' + key) || I.get('hero.none');
+    var line = conf.line;
+    if (state.toName) line = 'FOR ' + state.toName.toUpperCase();
+    var lineEl = $('forLine');
+    var changed = lineEl.textContent !== line;
+    lineEl.textContent = line;
+    if (changed) replay(lineEl, 'is-updated');
     $('heroTitle').innerHTML = conf.title;
     $('heroSub').textContent = conf.sub;
   }
@@ -82,9 +169,11 @@
       : ['🎁'];
     var list = emojis.slice(0, 14);
     while (list.length < 8) list.push(list[list.length % emojis.length] || '🎁');
-    list.forEach(function (e) {
+    list.forEach(function (e, i) {
       var span = document.createElement('span');
       span.textContent = e;
+      // Stagger the float so the balls look loose rather than choreographed.
+      span.style.animationDelay = (-i * 0.37).toFixed(2) + 's';
       host.appendChild(span);
     });
   }
@@ -95,29 +184,39 @@
     var chances = M.withChances(state.prizes);
     var best = chances.reduce(function (a, c) { return (!a || c.chance < a.chance) ? c : a; }, null);
     var tags = [
-      '🎁 ' + state.prizes.length + ' 个奖品',
-      best ? '🏆 最欧 ' + M.formatPct(best.chance) : '🏆 待设置',
-      '🔊 音效已开',
-      '📱 iPhone 优化'
+      t('tags.prizes', { n: state.prizes.length }),
+      best ? t('tags.rarest', { pct: M.formatPct(best.chance) }) : t('tags.none'),
+      state.sound ? t('tags.soundOn') : t('tags.soundOff'),
+      t('tags.iphone')
     ];
-    tags.forEach(function (t) {
+    tags.forEach(function (text) {
       var el = document.createElement('span');
       el.className = 'tag';
-      el.textContent = t;
+      el.textContent = text;
       host.appendChild(el);
     });
   }
 
-  function renderRibbon() {
+  function renderRibbon(opts) {
     var el = $('ribbon');
-    var who = state.forWhom === 'bf' ? '男朋友' : state.forWhom === 'gf' ? '女朋友' : '宝贝';
-    var lines = [
-      '🎁 今日份随机宠爱 · ' + who + ' 🎁',
-      '✨ 抽到什么都要笑 · 不许退货 ✨',
-      '💌 这台机器只会中奖 💌',
-      '🌈 概率是假的，爱是真的 🌈'
-    ];
-    el.textContent = lines[Math.floor(Math.random() * lines.length)];
+    var whoKey = state.forWhom === 'bf' ? 'bf' : state.forWhom === 'gf' ? 'gf' : state.forWhom === 'both' ? 'both' : 'none';
+    var who = t('who.' + whoKey) || t('who.none');
+    var lines = I.get('ribbon') || [];
+    if (!lines.length) { el.textContent = ''; return; }
+    el.textContent = I.fmt(lines[Math.floor(Math.random() * lines.length)], { who: who });
+    if (opts && opts.swap && !isReduced()) {
+      el.classList.remove('is-swapping');
+      void el.offsetWidth;
+      el.classList.add('is-swapping');
+    }
+  }
+
+  /* One-shot CSS animations need their class cleared to replay. */
+  function replay(el, cls) {
+    if (!el || isReduced()) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
   }
 
   function renderSoundButtons() {
@@ -138,20 +237,22 @@
   function showReveal(result) {
     var prize = result.prize;
     var tier = tierOf(prize.tier);
+    var copy = tierTier(tier.id);
 
     var reveal = $('reveal');
     var card = $('card');
     applyTierVars(reveal, tier.id);
     applyTierVars(card, tier.id);
 
-    $('revealTop').textContent = tier.en + ' · ' + tier.zh;
-    $('cardTierEn').textContent = tier.en;
-    $('cardTierZh').textContent = tier.zh;
+    $('revealTop').textContent = copy.en + ' · ' + copy.zh;
+    $('cardTierEn').textContent = copy.en;
+    $('cardTierZh').textContent = copy.zh;
+    // English already says it; only a Chinese build earns the second line.
+    $('cardTierZh').hidden = I.getLocale() === 'en';
     $('cardEmoji').textContent = prize.emoji;
     $('cardName').textContent = prize.name;
-    $('cardChance').textContent = '概率 ' + M.formatPct(result.chance);
-    var quips = tier.quips && tier.quips.length ? tier.quips : ['好运来了。'];
-    $('cardQuip').textContent = quips[Math.floor(Math.random() * quips.length)];
+    $('cardChance').textContent = t('reveal.chance', { pct: M.formatPct(result.chance) });
+    $('cardQuip').textContent = I.quip(tier.id);
 
     reveal.classList.add('is-open');
     card.classList.remove('reveal__card-anim');
@@ -159,8 +260,7 @@
     card.classList.add('reveal__card-anim');
 
     var stamp = $('stamp');
-    stamp.textContent = tier.id === 'mythic' ? 'MYTHIC!' : tier.id === 'legendary' ? 'LEGENDARY!' :
-      tier.id === 'epic' ? 'EPIC!' : tier.id === 'rare' ? 'NICE!' : 'OK!';
+    stamp.textContent = I.sticker(tier.id);
     stamp.style.background = 'linear-gradient(135deg,' + tier.accent + ',' + tier.accent2 + ')';
     stamp.style.color = tier.ink;
     stamp.classList.remove('is-in');
@@ -191,7 +291,12 @@
     // annoying-but-fun fake notifications for high tiers
     if ((tier.id === 'mythic' || tier.id === 'legendary') && !isReduced()) {
       setTimeout(function () {
-        fx.toast({ icon: '💌', title: 'TA 发来一条消息', text: '听说你抽到了「' + prize.name + '」？', duration: 3200 });
+        fx.toast({
+          icon: '💌',
+          title: t('toast.msgTitle'),
+          text: t('toast.msgText', { name: prize.name }),
+          duration: 3200
+        });
         Sound.notification();
       }, 1500);
     }
@@ -210,15 +315,15 @@
 
   function spin() {
     if (busy) return;
-    if (!state.prizes.length) { Sound.error(); toastInline('先去设置奖品吧～'); return; }
+    if (!state.prizes.length) { Sound.error(); toastInline(t('toast.needPrizes')); return; }
     if (!state.prizes.some(function (p) { return p.weight > 0; })) {
-      toastInline('所有奖品权重都是 0，至少给一个 > 0 吧');
+      toastInline(t('toast.allZero'));
       Sound.error();
       return;
     }
     busy = true;
     $('btnSpin').disabled = true;
-    $('btnSpinLabel').textContent = '转动中…';
+    $('btnSpinLabel').textContent = t('spin.spinning');
     haptic(12);
 
     if (Sound.resume()) { /* context ready */ }
@@ -245,17 +350,20 @@
         tickIndex++;
         slot.textContent = names[tickIndex % names.length];
       }, 130);
+      // hold the "1" in the dial while the reels run
+      $('dial').classList.add('is-live');
     }
 
     function finish() {
       if (interval) { clearInterval(interval); interval = null; }
       machine.classList.remove('is-spinning');
       machine.classList.remove('is-charged');
+      $('dial').classList.remove('is-live');
       var pick = M.pickPrize(state.prizes);
       if (!pick) {
         busy = false;
         $('btnSpin').disabled = false;
-        $('btnSpinLabel').textContent = '开始抽奖';
+        $('btnSpinLabel').textContent = t('spin.start');
         return;
       }
       state.history = [M.historyEntry(pick.prize)].concat(state.history || []);
@@ -267,8 +375,9 @@
       slot.textContent = pick.prize.emoji;
       showReveal(pick);
       busy = false;
+      currentSpinLabel = t('spin.again');
       $('btnSpin').disabled = false;
-      $('btnSpinLabel').textContent = '再来一次';
+      $('btnSpinLabel').textContent = currentSpinLabel;
     }
 
     if (reduced) {
@@ -289,7 +398,7 @@
     setTimeout(startChaos, 900);
     setTimeout(function () { Sound.drumroll(1300); Sound.riser(1.3); }, 900);
     setTimeout(function () {
-      fx.meme('来啦来啦', { y: 30, size: 26, color: '#ffd166', dur: 1.1 });
+      fx.meme(t('meme.go') || 'GO!', { y: 30, size: 26, color: '#ffd166', dur: 1.1 });
       fx.burst({ count: 18, power: 0.7 });
     }, 1500);
 
@@ -352,7 +461,7 @@
     var host = $('editList');
     host.innerHTML = '';
     if (!state.prizes.length) {
-      host.innerHTML = '<div class="empty-note">还没有奖品。<br>点下面的「加一个奖品」，把你们想要的东西写上去吧～</div>';
+      host.innerHTML = '<div class="empty-note">' + t('editor.empty') + '</div>';
       return;
     }
     var chances = M.withChances(state.prizes);
@@ -369,19 +478,19 @@
 
       row.innerHTML =
         '<div class="prize-line">' +
-          '<input class="prize-emoji" data-role="emoji" value="' + escapeHtml(p.emoji) + '" maxlength="8" aria-label="表情">' +
-          '<input class="prize-name" data-role="name" value="' + escapeHtml(p.name) + '" maxlength="40" placeholder="奖品名称，例如：一杯奶茶" aria-label="奖品名称">' +
-          '<button class="row-del" data-role="del" aria-label="删除">🗑</button>' +
+          '<input class="prize-emoji" data-role="emoji" value="' + escapeHtml(p.emoji) + '" maxlength="8" aria-label="' + escapeHtml(t('editor.emojiLabel')) + '">' +
+          '<input class="prize-name" data-role="name" value="' + escapeHtml(p.name) + '" maxlength="40" placeholder="' + escapeHtml(t('editor.placeholder')) + '" aria-label="' + escapeHtml(t('editor.nameLabel')) + '">' +
+          '<button class="row-del" data-role="del" aria-label="' + escapeHtml(t('editor.delLabel')) + '">🗑</button>' +
         '</div>' +
         '<div class="tier-picker">' +
-          M.TIERS.map(function (t) {
-            return '<button class="tier-chip' + (t.id === p.tier ? ' is-on' : '') + '" data-role="tier" data-tier="' +
-              t.id + '" style="--chip-color:' + t.accent + '">' + t.zh + '</button>';
+          M.TIERS.map(function (tc) {
+            return '<button class="tier-chip' + (tc.id === p.tier ? ' is-on' : '') + '" data-role="tier" data-tier="' +
+              tc.id + '" style="--chip-color:' + tc.accent + '">' + escapeHtml(I.tierLabel(tc.id)) + '</button>';
           }).join('') +
         '</div>' +
         '<div class="weight-line">' +
           '<input class="weight-slider" data-role="weight" type="range" min="0" max="' + Math.ceil(maxWeight) +
-            '" step="0.5" value="' + p.weight + '" aria-label="权重">' +
+            '" step="0.5" value="' + p.weight + '" aria-label="' + escapeHtml(t('editor.weightLabel')) + '">' +
           '<input class="num-input" data-role="weightnum" type="number" min="0" max="10000" step="0.5" value="' + p.weight + '">' +
           '<div class="pct-badge" data-role="pct">' + M.formatPct(chances[i].chance) + '</div>' +
         '</div>';
@@ -397,7 +506,13 @@
       var row = host.querySelector('[data-row="' + p.id + '"]');
       if (!row) return;
       var badge = row.querySelector('[data-role="pct"]');
-      if (badge) badge.textContent = M.formatPct(chances[i] ? chances[i].chance : 0);
+      if (badge) {
+        var next = M.formatPct(chances[i] ? chances[i].chance : 0);
+        if (badge.textContent !== next) {
+          badge.textContent = next;
+          replay(badge, 'is-bumped');
+        }
+      }
     });
     var max = Math.max(1, state.prizes.reduce(function (m, p) { return Math.max(m, p.weight); }, 1));
     host.querySelectorAll('[data-role="weight"]').forEach(function (slider) {
@@ -507,7 +622,7 @@
   }
 
   function addPrize() {
-    if (state.prizes.length >= 40) { toastInline('最多 40 个奖品啦'); return; }
+    if (state.prizes.length >= 40) { toastInline(t('editor.full')); return; }
     var tierIds = ['rare', 'epic', 'common', 'legendary'];
     var prize = {
       id: M.uid(),
@@ -536,6 +651,7 @@
     renderEditor();
     renderDomeCaps();
     renderTags();
+    renderRibbon({ swap: true });
     save();
     Sound.play('pop');
   }
@@ -557,7 +673,7 @@
         '<div class="odds-row__emoji">' + escapeHtml(p.emoji) + '</div>' +
         '<div class="odds-row__main">' +
           '<div class="odds-row__name">' + escapeHtml(p.name) + '</div>' +
-          '<div class="odds-row__meta">' + tier.zh + ' · 目标概率</div>' +
+          '<div class="odds-row__meta">' + escapeHtml(I.tierLabel(tier.id)) + ' · ' + escapeHtml(t('balanced.target')) + '</div>' +
         '</div>' +
         '<input class="num-input" data-role="pct" type="number" min="0" max="100" step="1" value="' + pct.toFixed(1) + '">' +
         '<span style="font-size:calc(var(--u) * 10.5);opacity:.6">%</span>';
@@ -566,7 +682,7 @@
     var note = document.createElement('div');
     note.className = 'sheet__hint';
     note.id = 'balNote';
-    note.textContent = '合计：' + total.toFixed(1) + '%（会自动归一化）';
+    note.textContent = t('balanced.total', { pct: total.toFixed(1) });
     host.appendChild(note);
   }
 
@@ -581,7 +697,7 @@
       values.push(v);
       sum += v;
     });
-    if (sum <= 0) { toastInline('总和得大于 0 哦'); Sound.error(); return; }
+    if (sum <= 0) { toastInline(t('balanced.emptyTotal')); Sound.error(); return; }
     var rounded = values.map(function (v) { return Math.round((v / sum) * 10000) / 100; });
     var diff = Math.round((100 - rounded.reduce(function (a, b) { return a + b; }, 0)) * 100) / 100;
     if (rounded.length && diff !== 0) rounded[0] = Math.round((rounded[0] + diff) * 100) / 100;
@@ -590,7 +706,7 @@
     closeSheet('sheetBalanced');
     renderEditor();
     refreshEditorPcts();
-    toastInline('概率已按你的想法安排好了 ✨');
+    toastInline(t('balanced.applied'));
     Sound.play('ding', 'epic');
   }
 
@@ -628,8 +744,8 @@
       byTier[p.tier] = (byTier[p.tier] || 0) + p.weight;
     });
     var total = M.totalWeight(state.prizes);
-    var bits = M.TIERS.filter(function (t) { return byTier[t.id]; }).map(function (t) {
-      return t.zh + ' ' + M.formatPct(total > 0 ? (byTier[t.id] / total) * 100 : 0);
+    var bits = M.TIERS.filter(function (tc) { return byTier[tc.id]; }).map(function (tc) {
+      return I.tierLabel(tc.id) + ' ' + M.formatPct(total > 0 ? (byTier[tc.id] / total) * 100 : 0);
     });
     extra.textContent = bits.join('   ·   ');
     host.appendChild(extra);
@@ -639,24 +755,35 @@
 
   function renderHistory() {
     var host = $('historyList');
+    var seen = new Set();
+    Array.prototype.forEach.call(host.querySelectorAll('.history-row'), function (row) {
+      seen.add(row.getAttribute('data-at'));
+    });
     host.innerHTML = '';
     if (!state.history.length) {
-      host.innerHTML = '<div class="empty-note">还没有抽过。<br>快去按下那个粉色按钮吧～</div>';
+      host.innerHTML = '<div class="empty-note">' + t('history.empty') + '</div>';
       return;
     }
     var counts = { mythic: 0, legendary: 0, epic: 0, rare: 0, common: 0 };
     state.history.forEach(function (h) { counts[h.tier] = (counts[h.tier] || 0) + 1; });
     var head = document.createElement('div');
     head.className = 'sheet__hint';
-    head.textContent = '共 ' + state.history.length + ' 次 · 神话 ' + counts.mythic + ' · 传说 ' + counts.legendary +
-      ' · 史诗 ' + counts.epic + ' · 稀有 ' + counts.rare + ' · 普通 ' + counts.common;
+    head.textContent = t('history.summary', {
+      n: state.history.length,
+      mythic: counts.mythic,
+      legendary: counts.legendary,
+      epic: counts.epic,
+      rare: counts.rare,
+      common: counts.common
+    });
     host.appendChild(head);
 
     state.history.forEach(function (h) {
       var tier = tierOf(h.tier);
       var row = document.createElement('div');
-      row.className = 'history-row';
+      row.className = 'history-row' + (seen.size && !seen.has(String(h.at)) ? ' is-new' : '');
       row.setAttribute('data-tier', tier.id);
+      row.setAttribute('data-at', String(h.at));
       row.style.setProperty('--chip-color', tier.accent);
       var time = new Date(h.at);
       var label = isNaN(time.getTime()) ? '' :
@@ -668,7 +795,7 @@
           '<div class="history-row__name">' + escapeHtml(h.name) + '</div>' +
           '<div class="history-row__time">' + label + '</div>' +
         '</div>' +
-        '<div class="tier-dot">' + tier.short + '</div>';
+        '<div class="tier-dot">' + escapeHtml(I.tierShort(tier.id)) + '</div>';
       host.appendChild(row);
     });
   }
@@ -692,8 +819,8 @@
     intro.innerHTML =
       '<div class="odds-row__emoji">💌</div>' +
       '<div class="odds-row__main">' +
-        '<div class="odds-row__name">' + state.prizes.length + ' 个奖品已打包</div>' +
-        '<div class="odds-row__meta">对方打开链接即可抽同一台机器</div>' +
+        '<div class="odds-row__name">' + escapeHtml(t('share.packed', { n: state.prizes.length })) + '</div>' +
+        '<div class="odds-row__meta">' + escapeHtml(t('share.packedHint')) + '</div>' +
       '</div>';
     host.appendChild(intro);
 
@@ -721,9 +848,9 @@
     var input = document.createElement('input');
     input.readOnly = true;
     input.value = link;
-    input.setAttribute('aria-label', '分享链接');
+    input.setAttribute('aria-label', t('share.linkLabel'));
     var copy = document.createElement('button');
-    copy.textContent = '复制';
+    copy.textContent = t('share.copy');
     copy.addEventListener('click', function () {
       copyText(link, copy);
     });
@@ -733,15 +860,18 @@
 
     var hint = document.createElement('p');
     hint.className = 'sheet__hint';
-    hint.textContent = '提示：链接里已经包含全部奖品与概率，不需要服务器。';
+    hint.textContent = t('share.tip');
     host.appendChild(hint);
   }
 
   function copyText(text, btn) {
     var done = function () {
       Sound.play('ding', 'rare');
-      if (btn) { btn.textContent = '已复制'; setTimeout(function () { btn.textContent = '复制'; }, 1500); }
-      toastInline('链接已复制，发给 TA 吧 💌');
+      if (btn) {
+        btn.textContent = t('share.copied');
+        setTimeout(function () { btn.textContent = t('share.copy'); }, 1500);
+      }
+      toastInline(t('share.copyToast'));
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done).catch(function () { legacyCopy(text); done(); });
@@ -766,7 +896,7 @@
   function nativeShare() {
     var link = shareLink();
     if (navigator.share) {
-      navigator.share({ title: 'Love Gacha · 情侣扭蛋机', text: '来抽一个今天的小惊喜～', url: link })
+      navigator.share({ title: t('share.shareTitle'), text: t('share.shareText'), url: link })
         .then(function () { Sound.play('pop'); })
         .catch(function () { /* dismissed */ });
     } else {
@@ -783,29 +913,49 @@
     var rows = [];
 
     rows.push({
-      title: '给谁抽',
-      hint: '影响文案和分享的标题',
+      title: t('settings.forWhom.title'),
+      hint: t('settings.forWhom.hint'),
       type: 'segmented',
       options: [
-        { value: 'bf', label: '男朋友 💙' },
-        { value: 'gf', label: '女朋友 💗' },
-        { value: 'both', label: '一起抽 💞' }
+        { value: 'bf', label: t('settings.forWhomOpts.bf') },
+        { value: 'gf', label: t('settings.forWhomOpts.gf') },
+        { value: 'both', label: t('settings.forWhomOpts.both') }
       ],
       value: state.forWhom,
       onPick: function (v) { state.forWhom = v; save(); renderForWhom(); renderSettings(); Sound.play('tap'); }
     });
 
     rows.push({
-      title: '音效',
-      hint: '抽奖音效、彩带音、BOOM',
-      type: 'switch',
-      value: state.sound,
-      onChange: function (v) { state.sound = v; Sound.setSfx(v); save(); renderSoundButtons(); }
+      title: t('settings.lang.title'),
+      hint: t('settings.lang.hint'),
+      type: 'segmented',
+      options: [
+        { value: 'auto', label: t('settings.langOpts.auto') },
+        { value: 'zh', label: t('settings.langOpts.zh') },
+        { value: 'en', label: t('settings.langOpts.en') }
+      ],
+      value: state.lang || 'auto',
+      onPick: function (v) {
+        state.lang = v;
+        save();
+        applyLang();
+        renderAll();
+        renderSettings();
+        Sound.play('tap');
+      }
     });
 
     rows.push({
-      title: '背景音乐',
-      hint: '一段很吵但很开心的循环',
+      title: t('settings.sound.title'),
+      hint: t('settings.sound.hint'),
+      type: 'switch',
+      value: state.sound,
+      onChange: function (v) { state.sound = v; Sound.setSfx(v); save(); renderSoundButtons(); renderTags(); }
+    });
+
+    rows.push({
+      title: t('settings.music.title'),
+      hint: t('settings.music.hint'),
       type: 'switch',
       value: state.music,
       onChange: function (v) {
@@ -818,13 +968,14 @@
     });
 
     rows.push({
-      title: '减少动画',
-      hint: '晕眩或低电量时打开，节奏会安静一些',
+      title: t('settings.motion.title'),
+      hint: t('settings.motion.hint'),
       type: 'switch',
       value: state.reduceMotion,
       onChange: function (v) {
         state.reduceMotion = v;
         fx.setReduceMotion(v);
+        document.body.classList.toggle('reduce-motion', isReduced());
         save();
       }
     });
@@ -835,10 +986,10 @@
         row.className = 'switch-row';
         row.innerHTML =
           '<div class="switch-row__main">' +
-            '<div class="switch-row__title">' + r.title + '</div>' +
-            '<div class="switch-row__hint">' + r.hint + '</div>' +
+            '<div class="switch-row__title">' + escapeHtml(r.title) + '</div>' +
+            '<div class="switch-row__hint">' + escapeHtml(r.hint) + '</div>' +
           '</div>' +
-          '<button class="switch" role="switch" aria-checked="' + (r.value ? 'true' : 'false') + '" aria-label="' + r.title + '"></button>';
+          '<button class="switch" role="switch" aria-checked="' + (r.value ? 'true' : 'false') + '" aria-label="' + escapeHtml(r.title) + '"></button>';
         var sw = row.querySelector('.switch');
         sw.addEventListener('click', function () {
           var next = sw.getAttribute('aria-checked') !== 'true';
@@ -850,8 +1001,8 @@
       } else if (r.type === 'segmented') {
         var wrap = document.createElement('div');
         wrap.className = 'row-card';
-        wrap.innerHTML = '<div class="switch-row__title">' + r.title + '</div>' +
-          '<div class="switch-row__hint">' + r.hint + '</div>' +
+        wrap.innerHTML = '<div class="switch-row__title">' + escapeHtml(r.title) + '</div>' +
+          '<div class="switch-row__hint">' + escapeHtml(r.hint) + '</div>' +
           '<div class="tier-picker" style="margin-top:calc(var(--u) * 2)"></div>';
         var picker = wrap.querySelector('.tier-picker');
         r.options.forEach(function (o) {
@@ -869,9 +1020,9 @@
     var nameRow = document.createElement('div');
     nameRow.className = 'row-card';
     nameRow.innerHTML =
-      '<div class="switch-row__title">TA 的名字</div>' +
-      '<div class="switch-row__hint">显示在顶部，最多 18 个字</div>' +
-      '<input class="prize-name" data-role="toName" maxlength="18" placeholder="例如：小笨蛋" value="' + escapeHtml(state.toName) + '">';
+      '<div class="switch-row__title">' + escapeHtml(t('settings.name.title')) + '</div>' +
+      '<div class="switch-row__hint">' + escapeHtml(t('settings.name.hint')) + '</div>' +
+      '<input class="prize-name" data-role="toName" maxlength="18" placeholder="' + escapeHtml(t('settings.name.placeholder')) + '" value="' + escapeHtml(state.toName) + '">';
     var nameInput = nameRow.querySelector('input');
     nameInput.addEventListener('input', function () {
       state.toName = M.cleanText(nameInput.value, 18);
@@ -883,8 +1034,10 @@
     var about = document.createElement('p');
     about.className = 'sheet__hint';
     about.style.paddingTop = 'calc(var(--u) * 4)';
-    about.innerHTML = 'Love Gacha · 纯静态网页，数据只存在这台手机的浏览器里。<br>把所有奖品和概率分享给对方：' +
-      '<b>' + state.prizes.length + '</b> 个奖品 / 共 <b>' + M.totalWeight(state.prizes).toFixed(1) + '</b> 权重。';
+    about.innerHTML = t('settings.about', {
+      n: state.prizes.length,
+      w: M.totalWeight(state.prizes).toFixed(1)
+    });
     host.appendChild(about);
   }
 
@@ -894,9 +1047,9 @@
     var host = $('welcomeBody');
     host.innerHTML = '';
     var opts = [
-      { value: 'bf', emoji: '💙', title: '给男朋友抽', sub: '他会假装不在意，然后偷偷截图' },
-      { value: 'gf', emoji: '💗', title: '给女朋友抽', sub: '她大概率会抽到「清空购物车」' },
-      { value: 'both', emoji: '💞', title: '两个人一起抽', sub: '输的人请喝奶茶' }
+      { value: 'bf', emoji: '💙', key: 'bf' },
+      { value: 'gf', emoji: '💗', key: 'gf' },
+      { value: 'both', emoji: '💞', key: 'both' }
     ];
     opts.forEach(function (o) {
       var card = document.createElement('button');
@@ -910,8 +1063,8 @@
       card.innerHTML =
         '<div class="mini-card__emoji" style="font-size:calc(var(--u) * 26)">' + o.emoji + '</div>' +
         '<div style="flex:1 1 auto;min-width:0;text-align:left">' +
-          '<div style="font-size:calc(var(--u) * 15);font-weight:600">' + o.title + '</div>' +
-          '<div style="font-size:calc(var(--u) * 11.5);opacity:.7;margin-top:calc(var(--u) * 2)">' + o.sub + '</div>' +
+          '<div style="font-size:calc(var(--u) * 15);font-weight:600">' + escapeHtml(t('welcome.' + o.key + '.title')) + '</div>' +
+          '<div style="font-size:calc(var(--u) * 11.5);opacity:.7;margin-top:calc(var(--u) * 2)">' + escapeHtml(t('welcome.' + o.key + '.sub')) + '</div>' +
         '</div>' +
         '<div style="font-size:calc(var(--u) * 16);opacity:.6">›</div>';
       card.addEventListener('click', function () {
@@ -938,7 +1091,7 @@
       hideReveal(function () {
         renderRibbon();
         renderTags();
-        fx.meme('+1 好心情', { size: 24, color: '#7dffcb', dur: 1.3 });
+        fx.meme(t('toast.accepted'), { size: 24, color: '#7dffcb', dur: 1.3 });
       });
     });
     $('btnClaim').addEventListener('click', function () {
@@ -946,13 +1099,13 @@
       card.style.transition = 'transform .45s var(--ease-pop), opacity .45s';
       card.style.transform = 'rotateY(180deg) scale(.85)';
       card.style.opacity = '0.25';
-      fx.meme('已帮你说谎一次', { size: 26, color: '#ff5b6e', dur: 1.6, y: 46 });
+      fx.meme(t('toast.lied'), { size: 26, color: '#ff5b6e', dur: 1.6, y: 46 });
       Sound.play('honk');
       setTimeout(function () {
         card.style.transition = '';
         card.style.transform = '';
         card.style.opacity = '';
-        hideReveal(function () { toastInline('这次就当你没抽中 😼'); });
+        hideReveal(function () { toastInline(t('toast.claimed')); });
       }, 900);
     });
 
@@ -968,11 +1121,10 @@
 
     $('btnPreset').addEventListener('click', function () {
       var order = ['daily', 'chaos', 'spoiled'];
-      var labels = { daily: '日常宠爱', chaos: '惩罚挑战', spoiled: '被宠上天' };
       var idx = (order.indexOf(currentPreset) + 1) % order.length;
       currentPreset = order[idx];
       setPreset(currentPreset);
-      toastInline('已换成「' + labels[currentPreset] + '」奖品套组 🎲');
+      toastInline(t('toast.preset', { name: t('presets.' + currentPreset) }));
     });
 
     $('btnBalanced').addEventListener('click', function () {
@@ -989,7 +1141,7 @@
       renderDomeCaps();
       renderTags();
       closeSheet('sheetEdit');
-      if (editorDirty) toastInline('奖品已保存 ' + cleaned.length + ' 个 ✨');
+      if (editorDirty) toastInline(t('editor.saved', { n: cleaned.length }));
     });
 
     $('btnOddsEdit').addEventListener('click', function () {
@@ -1002,15 +1154,17 @@
       save();
       renderHistory();
       Sound.play('error');
-      toastInline('记录已清空（爱还在）');
+      toastInline(t('history.cleared'));
     });
 
     $('btnResetAll').addEventListener('click', function () {
+      var lang = state.lang;
       state = M.defaultState();
+      state.lang = lang;
       save();
       applyState();
       closeSheet('sheetSettings');
-      toastInline('已恢复默认设置');
+      toastInline(t('settings.resetToast'));
     });
 
     $('btnMusic').addEventListener('click', function () {
@@ -1019,6 +1173,7 @@
       if (state.music) { Sound.resume(); Sound.startMusic(); musicStarted = true; } else { musicStarted = false; }
       save();
       renderSoundButtons();
+      renderTags();
       Sound.play('tap');
     });
     $('btnSound').addEventListener('click', function () {
@@ -1026,6 +1181,7 @@
       Sound.setSfx(state.sound);
       save();
       renderSoundButtons();
+      renderTags();
       if (state.sound) Sound.play('ding', 'rare');
     });
 
@@ -1053,7 +1209,6 @@
 
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) { Sound.stopMusic(); musicStarted = false; }
-      else if (state.music && musicStarted === false && Sound.ctx) { /* keeps quiet until next tap */ }
     });
 
     // iOS: audio can only start from a gesture
@@ -1070,12 +1225,19 @@
 
   var currentPreset = 'daily';
 
-  function applyState() {
+  function renderAll() {
+    renderStatic();
     renderForWhom();
     renderDomeCaps();
     renderTags();
     renderRibbon();
     renderSoundButtons();
+  }
+
+  function applyState() {
+    applyLang();
+    renderAll();
+    if (busy) $('btnSpinLabel').textContent = t('spin.spinning');
     Sound.setSfx(state.sound);
     Sound.setMusic(state.music);
     fx.setReduceMotion(isReduced());
@@ -1125,7 +1287,7 @@
       setTimeout(function () {
         Sound.play('revealRare');
         fx.burst({ count: 34 });
-        fx.toast({ icon: '💌', title: '收到一台扭蛋机', text: 'TA 的奖品清单已载入，开抽吧！', duration: 3600 });
+        fx.toast({ icon: '💌', title: t('toast.received'), text: t('toast.receivedHint'), duration: 3600 });
         renderRibbon();
       }, 520);
     } else if (!stored) {
@@ -1151,6 +1313,14 @@
     closeSheet: closeSheet,
     shareLink: shareLink,
     showReveal: showReveal,
-    hideReveal: hideReveal
+    hideReveal: hideReveal,
+    setLang: function (v) {
+      state.lang = v;
+      save();
+      applyLang();
+      renderAll();
+      if (openSheets.indexOf('sheetSettings') >= 0) renderSettings();
+    },
+    locale: currentLocale
   };
 })();

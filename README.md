@@ -66,6 +66,7 @@ css/style.css         全部皮肤。尺寸统一走 --u（按屏宽缩放）
 js/model.js           纯逻辑：概率归一、加权抽取、分享编解码、文案清洗
 js/audio.js           Web Audio 合成音效 + BGM 循环
 js/fx.js              彩带、粒子、meme 字卡、假通知、震动
+js/i18n.js            繁體（香港）与 English 两套完整文案
 js/app.js             控制器：状态、渲染、面板、事件
 assets/               图标（SVG + 180/512 PNG）和三个自托管字体
 manifest.webmanifest  PWA 清单
@@ -78,6 +79,9 @@ tools/                验证脚本（见下）
 node tools/test-model.mjs     # 概率、分享编解码、脏数据清洗（10 项）
 node tools/verify.mjs         # 5 种 iPhone 尺寸 + 功能流程，出截图
 node tools/verify-extra.mjs   # 横屏、刷新后持久化、连抽 10 次
+node tools/verify-lang.mjs    # 中英切换、无简体字、语言持久化（21 项）
+node tools/shoot-tiers.mjs    # 五个等级的结果卡，印章不压住文字
+node tools/shoot-motion.mjs   # 抽奖各阶段与面板动画的截图
 ```
 
 `tools/harness.mjs` 是一个零依赖的静态服务器 + CDP 客户端，验证脚本用本机 Chrome 的无头模式真跑页面，断言布局不溢出、每条功能走通，并把截图写到 `.tmp/shots/`。

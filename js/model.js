@@ -14,116 +14,55 @@
   var MAX_HISTORY = 60;
   var MAX_WEIGHT = 10000;
 
+  // Visual identity only. Every human-readable string lives in js/i18n.js so the
+  // machine can speak Traditional Chinese or English without duplicating colours.
   var TIERS = [
-    {
-      id: 'mythic',
-      en: 'MYTHIC',
-      zh: '神话',
-      short: '神',
-      accent: '#ff5ec4',
-      accent2: '#ffd166',
-      ink: '#2a0518',
-      quip: '这台机器是不是坏了？还是你太幸运了。',
-      quips: [
-        '这台机器是不是坏了？还是你太幸运了。',
-        '概率学不存在了。请立刻截图。',
-        '恭喜。今晚你说什么都是对的。'
-      ]
-    },
-    {
-      id: 'legendary',
-      en: 'LEGENDARY',
-      zh: '传说',
-      short: '传',
-      accent: '#ffc93c',
-      accent2: '#ff7a1a',
-      ink: '#2b1400',
-      quips: [
-        '欧皇本皇，请收下我的膝盖。',
-        '这一抽，够吹一年。',
-        '爱意已溢出，请擦一下屏幕。'
-      ]
-    },
-    {
-      id: 'epic',
-      en: 'EPIC',
-      zh: '史诗',
-      short: '史',
-      accent: '#b784ff',
-      accent2: '#5ed4ff',
-      ink: '#1b0b33',
-      quips: [
-        '血赚！建议立刻截图发朋友圈。',
-        '运气不错，今晚加个鸡腿。',
-        '这就是恋爱的力量吗。'
-      ]
-    },
-    {
-      id: 'rare',
-      en: 'RARE',
-      zh: '稀有',
-      short: '稀',
-      accent: '#5ed4ff',
-      accent2: '#7dffcb',
-      ink: '#04212b',
-      quips: [
-        '还行，比“多喝热水”强一点。',
-        '小赚。可以小声炫耀一下。',
-        '不错哦，继续保持。'
-      ]
-    },
-    {
-      id: 'common',
-      en: 'NORMAL',
-      zh: '普通',
-      short: '普',
-      accent: '#b9a9cf',
-      accent2: '#fdf3ff',
-      ink: '#1c1029',
-      quips: [
-        '重在参与，爱是真的。',
-        '礼轻情意重，懂？',
-        '普通也是一种稳定输出。'
-      ]
-    }
+    { id: 'mythic',    accent: '#ff5ec4', accent2: '#ffd166', ink: '#2a0518' },
+    { id: 'legendary', accent: '#ffc93c', accent2: '#ff7a1a', ink: '#2b1400' },
+    { id: 'epic',      accent: '#b784ff', accent2: '#5ed4ff', ink: '#1b0b33' },
+    { id: 'rare',      accent: '#5ed4ff', accent2: '#7dffcb', ink: '#04212b' },
+    { id: 'common',    accent: '#b9a9cf', accent2: '#fdf3ff', ink: '#1c1029' }
   ];
 
   var TIER_BY_ID = {};
   TIERS.forEach(function (t) { TIER_BY_ID[t.id] = t; });
 
+  // Default prize sets, written in Hong Kong Traditional Chinese. These are
+  // DATA (the user's own list), not interface chrome, so they stay here in a
+  // single language rather than going through i18n.
   var PRESET_DAILY = [
-    { emoji: '🫂', name: '超长待机抱抱', tier: 'common', weight: 26 },
-    { emoji: '🧋', name: '一杯奶茶自由', tier: 'common', weight: 22 },
-    { emoji: '😹', name: '陪你发疯十分钟', tier: 'common', weight: 14 },
-    { emoji: '🎬', name: '陪你看一部烂片', tier: 'rare', weight: 12 },
-    { emoji: '🍳', name: '我做一顿饭（含洗碗）', tier: 'rare', weight: 9 },
-    { emoji: '🧸', name: '商场玩偶随便挑一只', tier: 'epic', weight: 7 },
-    { emoji: '🎁', name: '神秘盲盒礼物', tier: 'epic', weight: 5 },
-    { emoji: '💍', name: '“你说啥我都答应”券', tier: 'legendary', weight: 3 },
-    { emoji: '✈️', name: '周末小旅行（我出钱）', tier: 'mythic', weight: 1 },
-    { emoji: '🙇', name: '一个诚恳的“我错了”', tier: 'common', weight: 1 }
+    { emoji: '🫂', name: '超長待機抱抱', tier: 'common', weight: 26 },
+    { emoji: '🧋', name: '一杯珍珠奶茶自由', tier: 'common', weight: 22 },
+    { emoji: '😹', name: '陪你發癲十分鐘', tier: 'common', weight: 14 },
+    { emoji: '🎬', name: '陪你睇一部爛片', tier: 'rare', weight: 12 },
+    { emoji: '🍳', name: '我煮一餐飯（連洗碗）', tier: 'rare', weight: 9 },
+    { emoji: '🧸', name: '商場公仔隨便揀一隻', tier: 'epic', weight: 7 },
+    { emoji: '🎁', name: '神秘盲盒禮物', tier: 'epic', weight: 5 },
+    { emoji: '💍', name: '「你講咩我都應承」券', tier: 'legendary', weight: 3 },
+    { emoji: '✈️', name: '週末小旅行（我出錢）', tier: 'mythic', weight: 1 },
+    { emoji: '🙇', name: '一個誠懇嘅「我錯了」', tier: 'common', weight: 1 }
   ];
 
   var PRESET_CHAOS = [
-    { emoji: '🧽', name: '今天的碗你洗', tier: 'common', weight: 24 },
-    { emoji: '📵', name: '手机没收一小时', tier: 'common', weight: 18 },
-    { emoji: '🎤', name: '给我唱一首情歌', tier: 'rare', weight: 16 },
-    { emoji: '🤡', name: '发一条土味情话朋友圈', tier: 'rare', weight: 14 },
-    { emoji: '🧠', name: '回答我的三道送命题', tier: 'epic', weight: 12 },
-    { emoji: '🏃', name: '背我走一百米', tier: 'epic', weight: 9 },
-    { emoji: '👑', name: '当一天皇帝（我伺候）', tier: 'legendary', weight: 5 },
-    { emoji: '💒', name: '下次纪念日我全包', tier: 'mythic', weight: 2 }
+    { emoji: '🧽', name: '今日啲碗你洗', tier: 'common', weight: 24 },
+    { emoji: '📵', name: '手機沒收一個鐘', tier: 'common', weight: 18 },
+    { emoji: '🎤', name: '唱首情歌俾我聽', tier: 'rare', weight: 16 },
+    { emoji: '🤡', name: '發一條土味情話上 IG', tier: 'rare', weight: 14 },
+    { emoji: '🧠', name: '答我三條送命題', tier: 'epic', weight: 12 },
+    { emoji: '🏃', name: '揹我行一百米', tier: 'epic', weight: 9 },
+    { emoji: '👑', name: '做一日皇帝（我服侍你）', tier: 'legendary', weight: 5 },
+    { emoji: '💒', name: '下次紀念日我全包', tier: 'mythic', weight: 2 }
   ];
 
   var PRESET_SPOILED = [
-    { emoji: '🍰', name: '甜品店随便点', tier: 'common', weight: 22 },
-    { emoji: '🎟️', name: '电影票两张', tier: 'common', weight: 20 },
-    { emoji: '💐', name: '一束不讲道理的花', tier: 'rare', weight: 18 },
-    { emoji: '🛍️', name: '购物车清空一件', tier: 'rare', weight: 15 },
-    { emoji: '⌚', name: '心心念念的小东西', tier: 'epic', weight: 12 },
-    { emoji: '🎂', name: '生日被认真对待', tier: 'epic', weight: 8 },
-    { emoji: '💌', name: '一封手写情书', tier: 'legendary', weight: 4 },
-    { emoji: '🌏', name: '说走就走的旅行', tier: 'mythic', weight: 1 }
+    { emoji: '🍰', name: '甜品店隨便點', tier: 'common', weight: 22 },
+    { emoji: '🎟️', name: '戲飛兩張', tier: 'common', weight: 20 },
+    { emoji: '💐', name: '一束唔講道理嘅花', tier: 'rare', weight: 18 },
+    { emoji: '🛍️', name: '清空購物車一件', tier: 'rare', weight: 15 },
+    { emoji: '⌚', name: '心心念念嘅小物', tier: 'epic', weight: 12 },
+    { emoji: '🎂', name: '生日被認真對待', tier: 'epic', weight: 8 },
+    { emoji: '💌', name: '一封手寫情書', tier: 'legendary', weight: 4 },
+    { emoji: '🌏', name: '話走就走嘅旅行', tier: 'mythic', weight: 1 }
   ];
 
   var PRESETS = {
@@ -254,6 +193,7 @@
       v: 1,
       forWhom: '',
       toName: '',
+      lang: 'auto',
       sound: true,
       music: true,
       reduceMotion: false,
@@ -288,6 +228,7 @@
       state.forWhom = raw.forWhom;
     }
     state.toName = cleanText(raw.toName, 18);
+    if (raw.lang === 'zh' || raw.lang === 'en' || raw.lang === 'auto') state.lang = raw.lang;
     if (raw.prizes) state.prizes = sanitizePrizes(raw.prizes);
     if (raw.history) state.history = sanitizeHistory(raw.history);
     state.sound = raw.sound !== false;

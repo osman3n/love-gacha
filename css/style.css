@@ -659,7 +659,7 @@ input { user-select: text; -webkit-user-select: text; }
   border-top: 2px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 calc(var(--u) * -20) calc(var(--u) * 50) rgba(0, 0, 0, 0.6);
   padding:
-    calc(var(--u) * 16)
+    calc(var(--u) * 24)
     calc(env(safe-area-inset-right, 0px) + var(--u) * 18)
     calc(env(safe-area-inset-bottom, 0px) + var(--u) * 18)
     calc(env(safe-area-inset-left, 0px) + var(--u) * 18);
@@ -1375,11 +1375,10 @@ input { user-select: text; -webkit-user-select: text; }
   color: #3a2000;
   letter-spacing: 0.5px;
   box-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 12) rgba(0, 0, 0, 0.35);
-  white-space: nowrap;
   animation: ribbon-wiggle 4s ease-in-out infinite;
-  max-width: 92%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  max-width: min(94%, calc(var(--u) * 330));
+  text-align: center;
+  line-height: 1.5;
 }
 @keyframes ribbon-wiggle {
   0%, 100% { transform: rotate(-1.4deg); }
@@ -1530,3 +1529,315 @@ input { user-select: text; -webkit-user-select: text; }
   line-height: 1.6;
 }
 .reduce-motion .rotate-gate__icon { animation: none; }
+
+/* ==========================================================================
+   Motion pass
+   --------------------------------------------------------------------------
+   The cabinet already moves; what it lacked was *choreography* — one
+   authored sequence per event instead of the same fade everywhere. Rules
+   below stay additive: they hang off existing hooks and new data-* classes,
+   so nothing here fights the layout above.
+   ========================================================================== */
+
+/* ---------------------------------------------------------- shared easing -- */
+
+:root {
+  --ease-back: cubic-bezier(.34, 1.56, .64, 1);
+  --ease-snap: cubic-bezier(.2, .9, .15, 1);
+}
+
+/* The dome glass catches the light as the machine breathes. */
+.dome::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    118deg,
+    transparent 32%,
+    rgba(255, 255, 255, 0.30) 45%,
+    rgba(255, 255, 255, 0.06) 52%,
+    transparent 62%
+  );
+  background-size: 260% 260%;
+  animation: glass-sheen 7.5s ease-in-out infinite;
+  mix-blend-mode: screen;
+}
+@keyframes glass-sheen {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* ------------------------------------------------------------ the machine -- */
+
+/* Charging: the cabinet pulls itself down, then springs on release. */
+.machine.is-charged {
+  animation: machine-charge 0.92s var(--ease-snap) both;
+}
+@keyframes machine-charge {
+  0% { transform: scale(1) translateY(0); }
+  38% { transform: scale(0.965, 1.035) translateY(calc(var(--u) * 4)); }
+  62% { transform: scale(1.02, 0.98) translateY(calc(var(--u) * -2)); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+/* The dial becomes a live readout instead of a static prop. */
+.dial.is-live {
+  box-shadow:
+    0 0 0 calc(var(--u) * 3) rgba(125, 255, 203, 0.35),
+    0 0 calc(var(--u) * 26) rgba(125, 255, 203, 0.55);
+  animation: dial-live 0.42s ease-in-out infinite alternate;
+}
+@keyframes dial-live {
+  from { transform: scale(1); filter: brightness(1); }
+  to { transform: scale(1.06); filter: brightness(1.25); }
+}
+
+/* Reels blur while spinning, snap into focus when they stop. */
+.machine.is-spinning .slot-hole__text {
+  filter: blur(calc(var(--u) * 0.55));
+  animation: slot-flicker 0.28s steps(2) infinite;
+}
+@keyframes slot-flicker {
+  50% { opacity: 0.72; }
+}
+
+/* ------------------------------------------- screen transitions & feel -- */
+
+/* Every pressable thing acknowledges the finger. */
+.tier-chip,
+.switch,
+.row-del,
+.copy-field button,
+.tag {
+  transition: transform 0.16s var(--ease-back), background 0.2s, border-color 0.2s,
+              color 0.2s, box-shadow 0.2s;
+}
+.tier-chip:active,
+.switch:active,
+.row-del:active { transform: scale(0.9); }
+.tier-chip.is-on {
+  transform: translateY(calc(var(--u) * -1));
+  box-shadow: 0 calc(var(--u) * 4) calc(var(--u) * 12) rgba(0, 0, 0, 0.35);
+}
+
+/* The primary CTA keeps breathing but now rears back on hover-capable devices. */
+@media (hover: hover) {
+  .btn:not([disabled]):hover { transform: translateY(calc(var(--u) * -2)); }
+  .quickbar button:hover { color: #fff; }
+}
+
+/* ------------------------------------------------------------- the reveal -- */
+
+/* Autorotating rays ease in with the scrim instead of being already spinning. */
+.reveal.is-open .reveal__rays {
+  animation: rays-spin 22s linear infinite, rays-in 0.8s var(--ease-out) both;
+}
+@keyframes rays-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.72); }
+  to { opacity: 0.34; transform: translate(-50%, -50%) scale(1); }
+}
+
+/* Card children arrive in a stagger so the eye lands on the prize name. */
+.reveal.is-open.reveal__card-anim .card__tier,
+.reveal__card-anim .card__tier {
+  animation: card-part 0.5s var(--ease-back) 0.14s both;
+}
+.reveal__card-anim .card__emoji {
+  animation: prize-bounce 2.8s ease-in-out infinite,
+             card-part 0.62s var(--ease-back) 0.2s both;
+}
+.reveal__card-anim .card__name {
+  animation: card-part 0.5s var(--ease-back) 0.3s both;
+}
+.reveal__card-anim .card__chance {
+  animation: card-part 0.45s var(--ease-back) 0.4s both;
+}
+.reveal__card-anim .card__quip {
+  animation: card-part 0.45s var(--ease-out) 0.48s both;
+}
+@keyframes card-part {
+  from { opacity: 0; transform: translateY(calc(var(--u) * 12)) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The actions follow the card, so the eye finishes on "draw again". */
+.reveal.is-open .reveal__actions {
+  animation: actions-rise 0.5s var(--ease-out) 0.42s both;
+}
+@keyframes actions-rise {
+  from { opacity: 0; transform: translateY(calc(var(--u) * 18)); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ------------------------------------------------------------- the sheets -- */
+
+/* Sheet bodies get a per-row cascade rather than one block fade. */
+.sheet.is-open .sheet__panel > * {
+  animation: sheet-part 0.42s var(--ease-out) both;
+}
+.sheet.is-open .sheet__panel > *:nth-child(2) { animation-delay: 0.04s; }
+.sheet.is-open .sheet__panel > *:nth-child(3) { animation-delay: 0.08s; }
+.sheet.is-open .sheet__panel > *:nth-child(4) { animation-delay: 0.12s; }
+@keyframes sheet-part {
+  from { opacity: 0; transform: translateY(calc(var(--u) * 10)); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Prize rows land one after another when the editor opens. */
+.sheet.is-open .row-card,
+.sheet.is-open .odds-row,
+.sheet.is-open .history-row {
+  animation: row-in 0.4s var(--ease-out) both;
+}
+.sheet.is-open .row-card:nth-child(1), .sheet.is-open .odds-row:nth-child(1),
+.sheet.is-open .history-row:nth-child(1) { animation-delay: 0.02s; }
+.sheet.is-open .row-card:nth-child(2), .sheet.is-open .odds-row:nth-child(2),
+.sheet.is-open .history-row:nth-child(2) { animation-delay: 0.05s; }
+.sheet.is-open .row-card:nth-child(3), .sheet.is-open .odds-row:nth-child(3),
+.sheet.is-open .history-row:nth-child(3) { animation-delay: 0.08s; }
+.sheet.is-open .row-card:nth-child(4), .sheet.is-open .odds-row:nth-child(4),
+.sheet.is-open .history-row:nth-child(4) { animation-delay: 0.11s; }
+.sheet.is-open .row-card:nth-child(5), .sheet.is-open .odds-row:nth-child(5),
+.sheet.is-open .history-row:nth-child(5) { animation-delay: 0.14s; }
+.sheet.is-open .row-card:nth-child(n + 6),
+.sheet.is-open .odds-row:nth-child(n + 6),
+.sheet.is-open .history-row:nth-child(n + 6) { animation-delay: 0.16s; }
+@keyframes row-in {
+  from { opacity: 0; transform: translateX(calc(var(--u) * -8)); }
+  to { opacity: 1; transform: none; }
+}
+
+/* A fresh percentage flashes so edits visibly land. */
+.pct-badge.is-bumped {
+  animation: pct-bump 0.42s var(--ease-back);
+}
+@keyframes pct-bump {
+  40% { transform: scale(1.14); background: rgba(255, 209, 102, 0.32); }
+}
+
+/* Bars grow from zero the first time the odds sheet is opened. */
+.sheet.is-open .odds-bar i {
+  animation: bar-grow 0.7s var(--ease-out) both;
+  transform-origin: left center;
+}
+@keyframes bar-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* ------------------------------------------------------------ the ribbons -- */
+
+/* The trick banner flips between lines with a card-turn. */
+.ribbon.is-swapping {
+  animation: ribbon-swap 0.52s var(--ease-back);
+}
+@keyframes ribbon-swap {
+  0% { transform: rotate(-1.4deg) scale(1); }
+  45% { transform: rotate(1.6deg) scale(1.04); }
+  100% { transform: rotate(-1.4deg) scale(1); }
+}
+
+/* The for-whom line ticks in whenever it changes. */
+#forLine.is-updated {
+  animation: for-line-tick 0.5s var(--ease-back);
+}
+@keyframes for-line-tick {
+  40% { transform: translateY(calc(var(--u) * -2)) scale(1.06); color: #fff; }
+}
+
+/* Stat pills keep a soft glint so the row never looks dead. */
+.tag {
+  position: relative;
+  overflow: hidden;
+}
+.tag::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.28) 50%, transparent 60%);
+  transform: translateX(-120%);
+  animation: tag-glint 6.5s ease-in-out infinite;
+}
+.tag:nth-child(2)::after { animation-delay: 1.2s; }
+.tag:nth-child(3)::after { animation-delay: 2.4s; }
+.tag:nth-child(4)::after { animation-delay: 3.6s; }
+@keyframes tag-glint {
+  0%, 72%, 100% { transform: translateX(-120%); }
+  86% { transform: translateX(120%); }
+}
+
+/* --------------------------------------------------------------- history -- */
+
+/* A brand-new history row slides in from the top edge. */
+.history-row.is-new {
+  animation: history-in 0.55s var(--ease-back) both;
+}
+@keyframes history-in {
+  from { opacity: 0; transform: translateY(calc(var(--u) * -14)) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ------------------------------------------------------ browser surfaces -- */
+
+::selection {
+  background: rgba(255, 79, 163, 0.45);
+  color: #fff;
+}
+:focus-visible {
+  outline: calc(var(--u) * 2.5) solid rgba(255, 209, 102, 0.85);
+  outline-offset: calc(var(--u) * 2);
+  border-radius: calc(var(--u) * 6);
+}
+.sheet__body {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+}
+.sheet__body::-webkit-scrollbar { width: calc(var(--u) * 5); }
+.sheet__body::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.26);
+  border-radius: calc(var(--u) * 4);
+}
+input,
+textarea {
+  caret-color: var(--pink);
+}
+
+/* ----------------------------------------------------- reduced motion kill -- */
+
+.reduce-motion .dome::after,
+.reduce-motion .tag::after,
+.reduce-motion .machine.is-charged,
+.reduce-motion .dial.is-live,
+.reduce-motion .chute__ball.is-in,
+.reduce-motion .reveal__rays,
+.reduce-motion .card__tier,
+.reduce-motion .card__emoji,
+.reduce-motion .card__name,
+.reduce-motion .card__chance,
+.reduce-motion .card__quip,
+.reduce-motion .reveal__actions,
+.reduce-motion .sheet__panel > *,
+.reduce-motion .row-card,
+.reduce-motion .odds-row,
+.reduce-motion .history-row,
+.reduce-motion .odds-bar i,
+.reduce-motion .ribbon,
+.reduce-motion #forLine,
+.reduce-motion .pct-badge {
+  animation: none !important;
+}
+.reduce-motion .screen,
+.reduce-motion .screen:not(.is-active) {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dome::after, .tag::after, .reveal__rays, .card__emoji,
+  .sheet__panel > *, .row-card, .odds-row, .history-row, .odds-bar i {
+    animation: none !important;
+  }
+  .screen { transition: none; }
+  .screen:not(.is-active) { transform: none; }
+}

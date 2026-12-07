@@ -6,54 +6,12 @@
 (function (root) {
   'use strict';
 
-  var MEMES = [
-    { text: '好耶！', emoji: '🎉', color: '#ffd166' },
-    { text: 'OMG', emoji: '😱', color: '#ff8ac4' },
-    { text: '冲冲冲', emoji: '🚀', color: '#7dffcb' },
-    { text: '!!', emoji: '💥', color: '#ff5ec4' },
-    { text: '可爱捏', emoji: '🥺', color: '#b784ff' },
-    { text: '爱了爱了', emoji: '😍', color: '#ff9ad5' },
-    { text: '啊啊啊', emoji: '🙀', color: '#ffd166' },
-    { text: 'LUCKY!', emoji: '🍀', color: '#7dffcb' },
-    { text: '得到！', emoji: '✨', color: '#5ed4ff' },
-    { text: '啵啵', emoji: '😘', color: '#ff8ac4' },
-    { text: '赢麻了', emoji: '🏆', color: '#ffd166' },
-    { text: '嘿嘿', emoji: '😏', color: '#b784ff' },
-    { text: '不可以色色', emoji: '🔞', color: '#ff5b6e' },
-    { text: '啪！', emoji: '👋', color: '#ffd166' },
-    { text: '汪汪', emoji: '🐶', color: '#ff9ad5' },
-    { text: '喵', emoji: '🐱', color: '#7dffcb' },
-    { text: 'WC', emoji: '🚽', color: '#5ed4ff' },
-    { text: '666', emoji: '🤙', color: '#ffd166' }
-  ];
+  var I18N = root.LoveGachaI18n;
 
-  var TIER_MEMES = {
-    mythic: [
-      { text: '神话降临', emoji: '👑', color: '#ffd166' },
-      { text: '天选之人', emoji: '🌟', color: '#ff5ec4' },
-      { text: '这不科学', emoji: '🧪', color: '#7dffcb' },
-      { text: '欧皇！', emoji: '🍀', color: '#ffd166' }
-    ],
-    legendary: [
-      { text: '传说级！', emoji: '🔥', color: '#ff7a1a' },
-      { text: '血赚', emoji: '💰', color: '#ffd166' },
-      { text: '起飞', emoji: '🚀', color: '#ff8ac4' }
-    ],
-    epic: [
-      { text: '史诗！', emoji: '💜', color: '#b784ff' },
-      { text: '牛啊', emoji: '🐮', color: '#5ed4ff' },
-      { text: '好家伙', emoji: '😳', color: '#b784ff' }
-    ],
-    rare: [
-      { text: '稀有～', emoji: '💙', color: '#5ed4ff' },
-      { text: '还不错', emoji: '😌', color: '#7dffcb' }
-    ],
-    common: [
-      { text: '普通', emoji: '😐', color: '#b9a9cf' },
-      { text: '下次一定', emoji: '🙃', color: '#b9a9cf' },
-      { text: '重在参与', emoji: '🤝', color: '#efe4fb' }
-    ]
-  };
+  // Text comes from the i18n module (Traditional Chinese or English); colours and
+  // emoji stay here so the visual identity never depends on the language.
+  function memes() { return (I18N && I18N.memes()) || []; }
+  function tierMemes(tier) { return (I18N && I18N.tierMemes(tier)) || []; }
 
   var CONFETTI_TIER = {
     mythic: ['👑', '💎', '🌟', '✨', '💖', '🎆', '🦄', '🌈', '💫'],
@@ -127,12 +85,14 @@
   };
 
   Fx.prototype.randomMeme = function (opts) {
-    var m = pick(MEMES);
+    var m = pick(memes());
     return this.meme(m.text, Object.assign({ emoji: m.emoji, color: m.color }, opts));
   };
 
   Fx.prototype.tierMeme = function (tier, opts) {
-    var m = pick(TIER_MEMES[tier] || TIER_MEMES.common);
+    var list = tierMemes(tier);
+    if (!list.length) list = tierMemes('common');
+    var m = pick(list);
     return this.meme(m.text, Object.assign({ emoji: m.emoji, color: m.color, size: rand(30, 38) }, opts));
   };
 
@@ -184,12 +144,14 @@
 
   Fx.prototype.floatEmoji = function (emoji) {
     if (this.reduceMotion) return;
+    // Float up a side gutter: the hero title and the stat pills own the middle.
+    var gutter = Math.random() < 0.5;
     this.meme('', {
       emoji: emoji,
       style: 'float',
-      x: rand(10, 90),
-      y: rand(55, 88),
-      size: rand(24, 40),
+      x: gutter ? rand(3, 13) : rand(87, 97),
+      y: rand(58, 78),
+      size: rand(18, 30),
       dur: rand(3.2, 5),
       color: '#fff'
     });
@@ -388,8 +350,8 @@
 
   root.LoveGachaFx = {
     create: function (opts) { return new Fx(opts); },
-    MEMES: MEMES,
-    TIER_MEMES: TIER_MEMES,
+    memes: memes,
+    tierMemes: tierMemes,
     pick: pick
   };
 })(window);
