@@ -82,6 +82,7 @@ node tools/verify-extra.mjs   # 横屏、刷新后持久化、连抽 10 次
 node tools/verify-lang.mjs    # 中英切换、无简体字、语言持久化（21 项）
 node tools/shoot-tiers.mjs    # 五个等级的结果卡，印章不压住文字
 node tools/shoot-motion.mjs   # 抽奖各阶段与面板动画的截图
+node tools/verify-lang-live-repaint.mjs  # 切换语言时已打开的面板会即时重绘
 ```
 
 `tools/harness.mjs` 是一个零依赖的静态服务器 + CDP 客户端，验证脚本用本机 Chrome 的无头模式真跑页面，断言布局不溢出、每条功能走通，并把截图写到 `.tmp/shots/`。

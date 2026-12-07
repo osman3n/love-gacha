@@ -417,6 +417,15 @@
 
   var openSheets = [];
 
+  /* A language switch has to repaint every sheet body, not just Settings:
+     the others keep their generated markup until something re-renders them. */
+  function repaintOpenSheets() {
+    openSheets.forEach(function (id) {
+      var render = SHEET_RENDERERS[id];
+      if (render) render();
+    });
+  }
+
   function openSheet(id, opts) {
     var el = $(id);
     if (!el) return;
@@ -1319,7 +1328,7 @@
       save();
       applyLang();
       renderAll();
-      if (openSheets.indexOf('sheetSettings') >= 0) renderSettings();
+      repaintOpenSheets();
     },
     locale: currentLocale
   };
