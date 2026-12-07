@@ -305,10 +305,12 @@ input { user-select: text; -webkit-user-select: text; }
   inset: 0;
   display: flex;
   flex-wrap: wrap;
-  align-content: center;
+  /* Caps rest at the bottom of the glass like real gacha balls, not
+     floating in the middle of the dome. */
+  align-content: flex-end;
   justify-content: center;
   gap: calc(var(--u) * 3) calc(var(--u) * 5);
-  padding: calc(var(--u) * 18) calc(var(--u) * 20);
+  padding: calc(var(--u) * 18) calc(var(--u) * 20) calc(var(--u) * 12);
   font-size: calc(var(--u) * 24);
   line-height: 1;
   text-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 3) rgba(0, 0, 0, 0.28);
@@ -496,6 +498,8 @@ input { user-select: text; -webkit-user-select: text; }
   filter: drop-shadow(0 calc(var(--u) * 4) calc(var(--u) * 10) rgba(255, 79, 163, 0.35));
 }
 .hero-sub {
+  position: relative;
+  z-index: 2;
   margin: calc(var(--u) * 8) 0 0;
   font-size: calc(var(--u) * 13.5);
   line-height: 1.4;
@@ -504,6 +508,8 @@ input { user-select: text; -webkit-user-select: text; }
   padding: 0 calc(var(--u) * 10);
 }
 .tag-row {
+  position: relative;
+  z-index: 2;
   display: flex;
   justify-content: center;
   gap: calc(var(--u) * 6);

@@ -66,17 +66,26 @@ try {
   await screenshot(p2, path.join(OUT, 'live-shared.png'));
   await p2.send('Target.closeTarget', { targetId: p2.targetId });
 
-  // manifest reachable and valid on the live host
-  const man = await page.send('Page.navigate', { url: 'https://osman3n.github.io/love-gacha/manifest.webmanifest' });
-  await sleep(900);
-  const manBody = await page.send('Runtime.evaluate', { expression: 'document.body.innerText', returnByValue: true });
+  // manifest reachable and valid on the live host.
+  // Fetch it instead of navigating: navigating the tab to a non-HTML file
+  // makes Chrome request a root-level /favicon.ico that no page owns, which
+  // is a test artifact rather than a defect in the site.
+  const manRaw = await evaluate(page, `fetch('manifest.webmanifest').then(function(r){ return r.text(); })`);
   let manifestOk = false, manifestName = '';
   try {
-    const m = JSON.parse(manBody.result.value);
+    const m = JSON.parse(manRaw);
     manifestOk = m.icons && m.icons.length >= 2 && m.display === 'standalone';
     manifestName = m.name;
   } catch { /* leave false */ }
   ok('live manifest is valid JSON with icons', manifestOk, manifestName);
+
+  // The icon the browser actually requests must exist at the site root.
+  const iconStatuses = await evaluate(page, `Promise.all([
+    fetch('favicon.ico').then(function(r){ return r.status; }),
+    fetch('assets/icon-180.png').then(function(r){ return r.status; }),
+    fetch('assets/icon.svg').then(function(r){ return r.status; })
+  ])`);
+  ok('every declared icon resolves', iconStatuses.every(function (s) { return s === 200; }), JSON.stringify(iconStatuses));
 
   console.log('console errors: ' + (page.errors.length ? page.errors.join(' | ') : 'none'));
   if (page.errors.length) fails++;
