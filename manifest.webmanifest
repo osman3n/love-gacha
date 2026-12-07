@@ -1,0 +1,33 @@
+{
+  "name": "Love Gacha · 情侣扭蛋机",
+  "short_name": "Love Gacha",
+  "description": "抽一个今天的小惊喜。奖品可自定义，概率可选。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d0512",
+  "theme_color": "#150a20",
+  "lang": "zh-CN",
+  "categories": ["games", "lifestyle"],
+  "icons": [
+    {
+      "src": "assets/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

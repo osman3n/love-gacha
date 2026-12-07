@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#150a20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Love Gacha">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="情侣扭蛋机：抽一个今天的小惊喜，奖品和概率都能自己设置。">
+<meta property="og:title" content="Love Gacha · 情侣扭蛋机">
+<meta property="og:description" content="抽一个今天的小惊喜。奖品可自定义，概率可选。">
+<meta property="og:type" content="website">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="assets/fonts/bagelfat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<title>Love Gacha · 情侣扭蛋机</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div class="aurora" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <canvas id="fxCanvas" aria-hidden="true"
+          style="position:absolute;inset:0;z-index:24;pointer-events:none;width:100%;height:100%"></canvas>
+  <div id="memeLayer" class="meme-layer" aria-hidden="true"></div>
+  <div id="toastHost" aria-hidden="true"></div>
+
+  <!-- Portrait-only arcade cabinet: landscape gets an honest rotate prompt
+       instead of a squeezed layout. -->
+  <div class="rotate-gate" id="rotateGate" aria-hidden="true">
+    <div class="rotate-gate__icon">📱</div>
+    <p class="rotate-gate__title">把手机竖过来</p>
+    <p class="rotate-gate__sub">这台扭蛋机是竖屏的，横过来会卡住。</p>
+  </div>
+
+  <!-- ============================================================ PLAY -->
+  <section class="screen is-active" id="screenPlay" aria-label="扭蛋机">
+    <div class="topbar">
+      <div class="topbar__brand">
+        <div class="topbar__title">Love Gacha</div>
+        <div class="topbar__sub" id="forLine">FOR MY BABY</div>
+      </div>
+      <div class="topbar__spacer"></div>
+      <button class="icon-btn" id="btnMusic" aria-label="音乐开关" title="BGM">♪</button>
+      <button class="icon-btn" id="btnSound" aria-label="音效开关" title="SFX">🔊</button>
+      <button class="icon-btn" id="btnSettings" aria-label="设置">⚙️</button>
+    </div>
+
+    <div class="ribbon" id="ribbon">🎁 今日份随机宠爱 🎁</div>
+
+    <div class="stage">
+      <div class="floaty" style="left:4%;top:6%;animation-delay:-1s">💖</div>
+      <div class="floaty" style="right:3%;top:12%;animation-delay:-3s;font-size:calc(var(--u) * 17)">✨</div>
+      <div class="floaty" style="left:10%;bottom:22%;animation-delay:-5.5s;font-size:calc(var(--u) * 16)">🫧</div>
+      <div class="floaty" style="right:8%;bottom:30%;animation-delay:-2.2s;font-size:calc(var(--u) * 15)">🍭</div>
+
+      <h1 class="hero-title" id="heroTitle">今晚抽到<br>什么好东西？</h1>
+
+      <div class="machine" id="machine">
+        <div class="dome">
+          <div class="dome-glow"></div>
+          <div class="dome-caps" id="domeCaps" aria-hidden="true"></div>
+        </div>
+        <div class="body-slot">
+          <div class="slot-hole">
+            <div class="slot-hole__text" id="slotText">PRESS START</div>
+          </div>
+          <div class="dial" id="dial" aria-hidden="true">🎰</div>
+        </div>
+        <div class="chute">
+          <div class="chute__ball" id="chuteBall">💝</div>
+        </div>
+        <div class="legs"><i></i><i></i></div>
+        <div class="machine__base"></div>
+      </div>
+
+      <p class="hero-sub" id="heroSub">点击下面的按钮，命运开始转动（大概）</p>
+      <div class="tag-row" id="tagRow"></div>
+    </div>
+
+    <div class="dock">
+      <button class="btn btn--pulse" id="btnSpin">
+        <span class="btn__shine" aria-hidden="true"></span>
+        <span id="btnSpinLabel">开始抽奖</span>
+      </button>
+      <div class="dock__row">
+        <button class="btn btn--ghost" id="btnEdit">✏️ 奖品设置</button>
+        <button class="btn btn--ghost" id="btnOdds">📊 概率一览</button>
+      </div>
+      <div class="quickbar">
+        <button id="btnShare">🔗 分享给对方</button>
+        <button id="btnHistory">🕘 抽奖记录</button>
+        <button id="btnPreset">🎲 换一套</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================== REVEAL -->
+  <section class="reveal" id="reveal" aria-live="polite">
+    <div class="reveal__bg" id="revealBg"></div>
+    <div class="reveal__rays" aria-hidden="true"></div>
+    <div class="reveal__toplabels"><span id="revealTop">RARITY</span></div>
+
+    <article class="card" id="card" style="z-index:32">
+      <div class="card__tier"><span id="cardTierEn">RARE</span><span id="cardTierZh">稀有</span></div>
+      <div class="card__emoji" id="cardEmoji">🎁</div>
+      <h2 class="card__name" id="cardName">神秘礼物</h2>
+      <div class="card__chance" id="cardChance">概率 10%</div>
+      <p class="card__quip" id="cardQuip">好运来了。</p>
+    </article>
+
+    <div class="reveal__actions">
+      <div class="reveal__row">
+        <button class="btn" id="btnAgain">
+          <span class="btn__shine" aria-hidden="true"></span>再抽一次
+        </button>
+      </div>
+      <div class="reveal__row">
+        <button class="btn btn--ghost btn--sm" id="btnClaim">😼 假装没抽到</button>
+        <button class="btn btn--gold btn--sm" id="btnAccept">💖 收下了</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="stamp" id="stamp" aria-hidden="true">LUCKY!</div>
+
+  <!-- ========================================================== SHEETS -->
+  <div class="sheet" id="sheetEdit" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+    <div class="sheet__scrim" data-close="sheetEdit"></div>
+    <div class="sheet__panel">
+      <div class="sheet__head">
+        <h2 class="sheet__title" id="editTitle">奖品设置</h2>
+        <div class="topbar__spacer"></div>
+        <button class="icon-btn" data-close="sheetEdit" aria-label="关闭">✕</button>
+      </div>
+      <p class="sheet__hint">写你们自己的奖品清单吧。<b>权重</b>决定抽到的概率，右边会实时算出百分比。emoji 那一格可以换成任意表情。</p>
+      <div class="sheet__body" id="editList"></div>
+      <div class="hr"></div>
+      <div class="sheet__foot">
+        <button class="btn btn--ghost btn--sm" id="btnAddPrize">＋ 加一个奖品</button>
+        <button class="btn btn--gold btn--sm" id="btnBalanced">⚖️ 直接选概率</button>
+        <button class="btn btn--sm" id="btnEditDone">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="sheetOdds" role="dialog" aria-modal="true" aria-labelledby="oddsTitle">
+    <div class="sheet__scrim" data-close="sheetOdds"></div>
+    <div class="sheet__panel">
+      <div class="sheet__head">
+        <h2 class="sheet__title" id="oddsTitle">概率一览</h2>
+        <div class="topbar__spacer"></div>
+        <button class="icon-btn" data-close="sheetOdds" aria-label="关闭">✕</button>
+      </div>
+      <p class="sheet__hint" id="oddsHint">这是当前奖品清单的真实概率。</p>
+      <div class="sheet__body" id="oddsList"></div>
+      <div class="sheet__foot">
+        <button class="btn btn--ghost btn--sm" id="btnOddsEdit">✏️ 去调整</button>
+        <button class="btn btn--sm" data-close="sheetOdds">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="sheetHistory" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+    <div class="sheet__scrim" data-close="sheetHistory"></div>
+    <div class="sheet__panel">
+      <div class="sheet__head">
+        <h2 class="sheet__title" id="historyTitle">抽奖记录</h2>
+        <div class="topbar__spacer"></div>
+        <button class="icon-btn" data-close="sheetHistory" aria-label="关闭">✕</button>
+      </div>
+      <p class="sheet__hint" id="historyHint">最近的运气都在这。</p>
+      <div class="sheet__body" id="historyList"></div>
+      <div class="sheet__foot">
+        <button class="btn btn--ghost btn--sm" id="btnClearHistory">🗑 清空记录</button>
+        <button class="btn btn--sm" data-close="sheetHistory">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="sheetShare" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div class="sheet__scrim" data-close="sheetShare"></div>
+    <div class="sheet__panel">
+      <div class="sheet__head">
+        <h2 class="sheet__title" id="shareTitle">发给 TA</h2>
+        <div class="topbar__spacer"></div>
+        <button class="icon-btn" data-close="sheetShare" aria-label="关闭">✕</button>
+      </div>
+      <p class="sheet__hint">把你的奖品清单和概率打包成一个链接，对方打开就能抽同一台机器。</p>
+      <div class="sheet__body" id="shareBody"></div>
+      <div class="sheet__foot">
+        <button class="btn btn--ghost btn--sm" data-close="sheetShare">关闭</button>
+        <button class="btn btn--sm" id="btnShareNative">📤 系统分享</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="sheetSettings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="sheet__scrim" data-close="sheetSettings"></div>
+    <div class="sheet__panel">
+      <div class="sheet__head">
+        <h2 class="sheet__title" id="settingsTitle">设置</h2>
+        <div class="topbar__spacer"></div>
+        <button class="icon-btn" data-close="sheetSettings" aria-label="关闭">✕</button>
+      </div>
+      <div class="sheet__body" id="settingsBody"></div>
+      <div class="sheet__foot">
+        <button class="btn btn--ghost btn--sm" id="btnResetAll">♻️ 恢复默认</button>
+        <button class="btn btn--sm" data-close="sheetSettings">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="sheetBalanced" role="dialog" aria-modal="true" aria-labelledby="balancedTitle">
+    <div class="sheet__scrim" data-close="sheetBalanced"></div>
+    <div class="sheet__panel">
+      <div class="sheet__head">
+        <h2 class="sheet__title" id="balancedTitle">直接选概率</h2>
+        <div class="topbar__spacer"></div>
+        <button class="icon-btn" data-close="sheetBalanced" aria-label="关闭">✕</button>
+      </div>
+      <p class="sheet__hint">懒得算权重？给每个奖品填一个百分比，会自动换算。</p>
+      <div class="sheet__body" id="balancedList"></div>
+      <div class="sheet__foot">
+        <button class="btn btn--ghost btn--sm" data-close="sheetBalanced">取消</button>
+        <button class="btn btn--gold btn--sm" id="btnApplyBalanced">应用</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="sheetWelcome" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+    <div class="sheet__scrim"></div>
+    <div class="sheet__panel">
+      <div class="sheet__head">
+        <h2 class="sheet__title" id="welcomeTitle">先说是给谁的</h2>
+      </div>
+      <p class="sheet__hint">选一下这台机器的“收礼人”，然后就可以改奖品啦。</p>
+      <div class="sheet__body" id="welcomeBody"></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/model.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

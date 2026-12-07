@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a1236"/>
+      <stop offset="1" stop-color="#0d0512"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="34%" r="62%">
+      <stop offset="0" stop-color="#ffd166"/>
+      <stop offset="0.45" stop-color="#ff4fa3"/>
+      <stop offset="1" stop-color="#a51d78"/>
+    </radialGradient>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff2f9"/>
+      <stop offset="0.5" stop-color="#ffb3d9"/>
+      <stop offset="1" stop-color="#ff6fb5"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="196" r="150" fill="#ff4fa3" opacity="0.16"/>
+  <circle cx="256" cy="196" r="112" fill="#ff4fa3" opacity="0.16"/>
+
+  <!-- dome -->
+  <path d="M120 250c0-64 61-116 136-116s136 52 136 116c0 12-6 20-18 20H138c-12 0-18-8-18-20z"
+        fill="url(#glow)" stroke="#ffffff" stroke-opacity="0.65" stroke-width="10"/>
+  <ellipse cx="196" cy="196" rx="46" ry="34" fill="url(#shade)" transform="rotate(-22 196 196)"/>
+
+  <!-- prize caps -->
+  <text x="190" y="216" font-size="54" text-anchor="middle">💖</text>
+  <text x="300" y="212" font-size="42" text-anchor="middle">🧸</text>
+  <text x="248" y="176" font-size="38" text-anchor="middle">✨</text>
+
+  <!-- body -->
+  <rect x="132" y="272" width="248" height="150" rx="46" fill="url(#base)" stroke="#ffffff" stroke-opacity="0.7" stroke-width="10"/>
+  <rect x="164" y="300" width="184" height="52" rx="18" fill="#2b0618"/>
+  <rect x="172" y="308" width="168" height="36" rx="14" fill="#4a1233"/>
+  <circle cx="346" cy="366" r="34" fill="#ffffff" opacity="0.9"/>
+  <text x="346" y="380" font-size="34" text-anchor="middle">🎰</text>
+
+  <!-- legs -->
+  <rect x="164" y="424" width="52" height="46" rx="18" fill="#c93d8b"/>
+  <rect x="296" y="424" width="52" height="46" rx="18" fill="#c93d8b"/>
+
+  <!-- sparkle accents -->
+  <text x="96" y="132" font-size="40">✨</text>
+  <text x="404" y="118" font-size="32">💫</text>
+  <text x="420" y="330" font-size="30">🎀</text>
+</svg>
