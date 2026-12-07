@@ -281,11 +281,11 @@
       who: { bf: 'my boy', gf: 'my girl', both: 'babe', none: 'babe' },
       tags: {
         prizes: '🎁 {n} prizes',
-        rarest: '🏆 Rarest {pct}',
-        none: '🏆 Not set',
-        soundOn: '🔊 Sound on',
-        soundOff: '🔇 Sound off',
-        iphone: '📱 iPhone tuned'
+        rarest: '🏆 {pct}',
+        none: '🏆 —',
+        soundOn: '🔊 Sound',
+        soundOff: '🔇 Muted',
+        iphone: '📱 iPhone'
       },
       spin: { start: 'Start drawing', spinning: 'Spinning…', again: 'One more', go: 'HERE IT COMES' },
       dock: {

@@ -112,6 +112,18 @@ try {
   const tagsChanged = zh.tags.join('|') !== en.tags.join('|');
   ok('stat tags changed', tagsChanged, zh.tags.join('|') + '  ->  ' + en.tags.join('|'));
 
+  // The four status chips must stay on one line in both locales; English is
+  // the wider one, so it is the one that regresses first.
+  for (const loc of ['zh', 'en']) {
+    const lines = await evaluate(page, `(function(){
+      var tags = [...document.querySelectorAll('#tagRow .tag')];
+      var tops = {};
+      tags.forEach(function(t){ tops[Math.round(t.getBoundingClientRect().top)] = 1; });
+      return Object.keys(tops).length;
+    })()`);
+    ok('tags fit one line (' + loc + ')', lines === 1, lines + ' line(s)');
+  }
+
   // ---------- the user's prize data must never be translated
   const data = await evaluate(page, `(function(){
     var s = window.__loveGacha.getState();
