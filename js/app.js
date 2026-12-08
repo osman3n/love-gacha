@@ -69,7 +69,10 @@
     try {
       var raw = localStorage.getItem(M.STORAGE_KEY);
       if (!raw) return null;
-      return M.sanitizeState(JSON.parse(raw));
+      var next = M.sanitizeState(JSON.parse(raw));
+      // A machine still holding a shipped default list follows preset updates.
+      var upgraded = M.upgradePreset(next);
+      return { state: next, upgraded: upgraded };
     } catch (err) {
       return null;
     }
@@ -671,6 +674,7 @@
 
   function setPreset(name) {
     state.prizes = M.preset(name);
+    state.presetRev = M.PRESET_REV;
     editorDirty = true;
     renderEditor();
     renderDomeCaps();
@@ -1274,7 +1278,7 @@
     var token = M.shareTokenFromHash(location.hash);
     var shared = token ? M.decodeShare(token) : null;
 
-    state = stored || M.sanitizeState(null);
+    state = (stored && stored.state) || M.sanitizeState(null);
 
     if (shared) {
       state.prizes = shared.prizes;
@@ -1295,6 +1299,11 @@
 
     applyState();
     bindEvents();
+
+    if (stored && stored.upgraded) {
+      save();
+      setTimeout(function () { toastInline(t('toast.presetUpdated')); }, 900);
+    }
 
     // gentle idle life
     setTimeout(function () {

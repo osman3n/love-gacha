@@ -10,6 +10,9 @@
   'use strict';
 
   var STORAGE_KEY = 'loveGacha.state.v1';
+  // Bumped whenever the built-in prize sets change, so a machine saved by an
+  // older build can be brought up to date. See upgradePreset().
+  var PRESET_REV = 3;
   var MAX_PRIZES = 40;
   var MAX_HISTORY = 60;
   var MAX_WEIGHT = 10000;
@@ -78,6 +81,120 @@
     spoiled: PRESET_SPOILED
   };
 
+  // Every default list that has ever shipped, exactly as shipped. A saved
+  // machine is only refreshed when it still equals one of these row for row, so
+  // a player's own edits are never overwritten.
+  var OLD_PRESETS = [
+    {
+      rev: 1, // 9e571dc — first release, Simplified names
+    daily: [
+      ["🫂", "超长待机抱抱", "common", 26],
+      ["🧋", "一杯奶茶自由", "common", 22],
+      ["😹", "陪你发疯十分钟", "common", 14],
+      ["🎬", "陪你看一部烂片", "rare", 12],
+      ["🍳", "我做一顿饭（含洗碗）", "rare", 9],
+      ["🧸", "商场玩偶随便挑一只", "epic", 7],
+      ["🎁", "神秘盲盒礼物", "epic", 5],
+      ["💍", "“你说啥我都答应”券", "legendary", 3],
+      ["✈️", "周末小旅行（我出钱）", "mythic", 1],
+      ["🙇", "一个诚恳的“我错了”", "common", 1]
+    ],
+    chaos: [
+      ["🧽", "今天的碗你洗", "common", 24],
+      ["📵", "手机没收一小时", "common", 18],
+      ["🎤", "给我唱一首情歌", "rare", 16],
+      ["🤡", "发一条土味情话朋友圈", "rare", 14],
+      ["🧠", "回答我的三道送命题", "epic", 12],
+      ["🏃", "背我走一百米", "epic", 9],
+      ["👑", "当一天皇帝（我伺候）", "legendary", 5],
+      ["💒", "下次纪念日我全包", "mythic", 2]
+    ],
+    spoiled: [
+      ["🍰", "甜品店随便点", "common", 22],
+      ["🎟️", "电影票两张", "common", 20],
+      ["💐", "一束不讲道理的花", "rare", 18],
+      ["🛍️", "购物车清空一件", "rare", 15],
+      ["⌚", "心心念念的小东西", "epic", 12],
+      ["🎂", "生日被认真对待", "epic", 8],
+      ["💌", "一封手写情书", "legendary", 4],
+      ["🌏", "说走就走的旅行", "mythic", 1]
+    ]
+    },
+    {
+      rev: 2, // b73a50b — Traditional names, pre-key
+    daily: [
+      ["🫂", "超長待機抱抱", "common", 26],
+      ["🧋", "一杯珍珠奶茶自由", "common", 22],
+      ["😹", "陪你發癲十分鐘", "common", 14],
+      ["🎬", "陪你睇一部爛片", "rare", 12],
+      ["🍳", "我煮一餐飯（連洗碗）", "rare", 9],
+      ["🧸", "商場公仔隨便揀一隻", "epic", 7],
+      ["🎁", "神秘盲盒禮物", "epic", 5],
+      ["💍", "「你講咩我都應承」券", "legendary", 3],
+      ["✈️", "週末小旅行（我出錢）", "mythic", 1],
+      ["🙇", "一個誠懇嘅「我錯了」", "common", 1]
+    ],
+    chaos: [
+      ["🧽", "今日啲碗你洗", "common", 24],
+      ["📵", "手機沒收一個鐘", "common", 18],
+      ["🎤", "唱首情歌俾我聽", "rare", 16],
+      ["🤡", "發一條土味情話上 IG", "rare", 14],
+      ["🧠", "答我三條送命題", "epic", 12],
+      ["🏃", "揹我行一百米", "epic", 9],
+      ["👑", "做一日皇帝（我服侍你）", "legendary", 5],
+      ["💒", "下次紀念日我全包", "mythic", 2]
+    ],
+    spoiled: [
+      ["🍰", "甜品店隨便點", "common", 22],
+      ["🎟️", "戲飛兩張", "common", 20],
+      ["💐", "一束唔講道理嘅花", "rare", 18],
+      ["🛍️", "清空購物車一件", "rare", 15],
+      ["⌚", "心心念念嘅小物", "epic", 12],
+      ["🎂", "生日被認真對待", "epic", 8],
+      ["💌", "一封手寫情書", "legendary", 4],
+      ["🌏", "話走就走嘅旅行", "mythic", 1]
+    ]
+    },
+    {
+      rev: 3, // 7162dfc — keyed list, voucher still legendary
+    daily: [
+      ["🫂", "超長待機抱抱", "common", 18],
+      ["🧋", "一杯珍珠奶茶自由", "common", 16],
+      ["😹", "陪你發癲十分鐘", "common", 12],
+      ["📸", "一張認真合照（我肯影）", "common", 8],
+      ["🎧", "你揀歌我聽足全程", "common", 7],
+      ["🍫", "偷偷買返你鍾意嘅零食", "common", 7],
+      ["☕", "朝早一杯你鍾意嘅咖啡", "common", 6],
+      ["🎬", "陪你睇一部爛片", "rare", 8],
+      ["🍳", "我煮一餐飯（連洗碗）", "rare", 7],
+      ["🧸", "商場公仔隨便揀一隻", "epic", 4],
+      ["🎁", "神秘盲盒禮物", "epic", 3],
+      ["🫡", "「你講咩我都應承」券", "legendary", 3],
+      ["🫶", "全日陪住你（手機熄機）", "mythic", 1]
+    ],
+    chaos: [
+      ["🧽", "今日啲碗你洗", "common", 24],
+      ["📵", "手機沒收一個鐘", "common", 18],
+      ["🎤", "唱首情歌俾我聽", "rare", 16],
+      ["🤡", "發一條土味情話上 IG", "rare", 14],
+      ["🧠", "答我三條送命題", "epic", 12],
+      ["🏃", "揹我行一百米", "epic", 9],
+      ["👑", "做一日皇帝（我服侍你）", "legendary", 5],
+      ["💒", "下次紀念日我全包", "mythic", 2]
+    ],
+    spoiled: [
+      ["🍰", "甜品店隨便點", "common", 22],
+      ["🎟️", "戲飛兩張", "common", 20],
+      ["💐", "一束唔講道理嘅花", "rare", 18],
+      ["🛍️", "清空購物車一件", "rare", 15],
+      ["⌚", "心心念念嘅小物", "epic", 12],
+      ["🎂", "生日被認真對待", "epic", 8],
+      ["💌", "一封手寫情書", "legendary", 4],
+      ["💎", "一件你唔捨得買嘅嘢", "mythic", 1]
+    ]
+    }
+  ];
+
   function uid() {
     return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   }
@@ -100,6 +217,48 @@
     return src.map(function (p) {
       return { id: uid(), key: p.key, emoji: p.emoji, name: p.name, tier: p.tier, weight: p.weight };
     });
+  }
+
+  // Does this saved list still equal one particular shipped default, row for
+  // row? '' means the player has made it their own and defaults must not touch it.
+  function sameRows(prizes, rows) {
+    if (prizes.length !== rows.length) return false;
+    for (var i = 0; i < rows.length; i++) {
+      var p = prizes[i] || {};
+      var r = rows[i];
+      if (p.emoji !== r[0] || p.name !== r[1] || p.tier !== r[2]) return false;
+      if (Math.round(Number(p.weight)) !== r[3]) return false;
+    }
+    return true;
+  }
+
+  // Which shipped default (if any) is this list still an exact copy of?
+  function stockPresetName(prizes) {
+    if (!Array.isArray(prizes) || !prizes.length) return '';
+    var names = Object.keys(PRESETS);
+    for (var n = 0; n < names.length; n++) {
+      var name = names[n];
+      if (sameRows(prizes, PRESETS[name].map(function (p) {
+        return [p.emoji, p.name, p.tier, p.weight];
+      }))) return name;
+    }
+    for (var h = 0; h < OLD_PRESETS.length; h++) {
+      var snap = OLD_PRESETS[h];
+      for (var k = 0; k < names.length; k++) {
+        if (snap[names[k]] && sameRows(prizes, snap[names[k]])) return names[k];
+      }
+    }
+    return '';
+  }
+
+  // One-way upgrade of a machine still holding a shipped default list. Returns
+  // the set name that was applied, or '' when nothing needed doing.
+  function upgradePreset(state) {
+    if (!state || state.presetRev === PRESET_REV) return '';
+    var name = stockPresetName(state.prizes);
+    if (name) state.prizes = preset(name);
+    state.presetRev = PRESET_REV;
+    return name;
   }
 
   function codePoints(str) {
@@ -217,6 +376,7 @@
       music: true,
       reduceMotion: false,
       prizes: preset('daily'),
+      presetRev: PRESET_REV,
       history: [],
       createdAt: new Date().toISOString()
     };
@@ -257,6 +417,10 @@
     state.music = raw.music !== false;
     state.reduceMotion = raw.reduceMotion === true;
     if (typeof raw.createdAt === 'string') state.createdAt = raw.createdAt.slice(0, 40);
+    // 0 marks a machine saved before revisions existed, so it gets one upgrade.
+    state.presetRev = (typeof raw.presetRev === 'number' && isFinite(raw.presetRev))
+      ? raw.presetRev
+      : 0;
     return state;
   }
 
@@ -330,6 +494,7 @@
 
   return {
     STORAGE_KEY: STORAGE_KEY,
+    PRESET_REV: PRESET_REV,
     TIERS: TIERS,
     TIER_BY_ID: TIER_BY_ID,
     PRESETS: PRESETS,
@@ -337,6 +502,8 @@
     sanitizeState: sanitizeState,
     sanitizePrizes: sanitizePrizes,
     preset: preset,
+    stockPresetName: stockPresetName,
+    upgradePreset: upgradePreset,
     uid: uid,
     totalWeight: totalWeight,
     withChances: withChances,
