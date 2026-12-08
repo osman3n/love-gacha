@@ -497,6 +497,87 @@
 
   // Anything that speaks English gets English; every other language gets the
   // machine's native Traditional Chinese.
+  /* ------------------------------------------------------------------
+   * Built-in prize names, keyed by the `key` on each preset entry in
+   * js/model.js. Only the starter list is translated: once a player edits a
+   * prize its key is dropped and their own words are shown in both locales.
+   * ------------------------------------------------------------------ */
+  var PRIZE_NAMES = {
+    zh: {
+      hug: '超長待機抱抱',
+      boba: '一杯珍珠奶茶自由',
+      nonsense: '陪你發癲十分鐘',
+      photo: '一張認真合照（我肯影）',
+      playlist: '你揀歌我聽足全程',
+      snack: '偷偷買返你鍾意嘅零食',
+      coffee: '朝早一杯你鍾意嘅咖啡',
+      movie: '陪你睇一部爛片',
+      cook: '我煮一餐飯（連洗碗）',
+      plush: '商場公仔隨便揀一隻',
+      mystery: '神秘盲盒禮物',
+      promise: '「你講咩我都應承」券',
+      allday: '全日陪住你（手機熄機）',
+
+      dishes: '今日啲碗你洗',
+      nophone: '手機沒收一個鐘',
+      sing: '唱首情歌俾我聽',
+      cringe: '發一條土味情話上 IG',
+      quiz: '答我三條送命題',
+      piggyback: '揹我行一百米',
+      king: '做一日皇帝（我服侍你）',
+      anniversary: '下次紀念日我全包',
+
+      dessert: '甜品店隨便點',
+      tickets: '戲飛兩張',
+      flowers: '一束唔講道理嘅花',
+      cart: '清空購物車一件',
+      wishlist: '心心念念嘅小物',
+      birthday: '生日被認真對待',
+      letter: '一封手寫情書',
+      gem: '一件你唔捨得買嘅嘢'
+    },
+    en: {
+      hug: 'an extra-long hug',
+      boba: 'bubble tea, no questions asked',
+      nonsense: 'ten minutes of nonsense together',
+      photo: 'one serious photo together',
+      playlist: 'your playlist, start to finish',
+      snack: 'your favourite snack, sneaked in',
+      coffee: 'morning coffee, made your way',
+      movie: 'one bad film together',
+      cook: 'I cook, and do the washing up',
+      plush: 'pick any plush in the shop',
+      mystery: 'a mystery blind box',
+      promise: 'a “whatever you say” voucher',
+      allday: 'a whole day with me, phone off',
+
+      dishes: 'tonight the dishes are on you',
+      nophone: 'phone confiscated for an hour',
+      sing: 'sing me a love song',
+      cringe: 'post a cheesy line on IG',
+      quiz: 'answer three deadly questions',
+      piggyback: 'carry me a hundred metres',
+      king: 'you rule for a day, I serve',
+      anniversary: 'next anniversary is on me',
+
+      dessert: 'order anything at the dessert place',
+      tickets: 'two cinema tickets',
+      flowers: 'an unreasonable bunch of flowers',
+      cart: 'one thing out of your cart',
+      wishlist: 'that little thing you keep eyeing',
+      birthday: 'a birthday taken seriously',
+      letter: 'a handwritten love letter',
+      gem: 'the thing you would never buy yourself'
+    }
+  };
+
+  function prizeName(key) {
+    var table = PRIZE_NAMES[locale] || PRIZE_NAMES.zh;
+    if (table && typeof table[key] === 'string') return table[key];
+    var fallback = PRIZE_NAMES.zh[key];
+    return fallback === undefined ? '' : fallback;
+  }
+
   function detect(preferred) {
     var list = [];
     if (Array.isArray(preferred)) list = preferred.slice(0, 6);
@@ -608,6 +689,7 @@
     list: list,
     fmt: fmt,
     tier: tier,
+    prizeName: prizeName,
     tierLabel: tierLabel,
     tierShort: tierShort,
     tierEn: tierEn,

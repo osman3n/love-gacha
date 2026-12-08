@@ -19,6 +19,8 @@ try {
       title: document.title,
       hasGame: !!window.__loveGacha,
       prizes: window.__loveGacha ? window.__loveGacha.getState().prizes.length : 0,
+      expected: window.LoveGacha ? window.LoveGacha.PRESETS.daily.length : 0,
+      first: window.__loveGacha ? window.__loveGacha.getState().prizes[0].name : '',
       fontOk: document.fonts.check('16px "Bagel Fat One"'),
       fontBody: document.fonts.check('16px "Fredoka"'),
       cssApplied: getComputedStyle(document.getElementById('btnSpin')).borderRadius !== '0px',
@@ -26,7 +28,7 @@ try {
       spinLabel: document.getElementById('btnSpinLabel').textContent
     };
   })()`);
-  ok('live page boots the game', boot.hasGame && boot.prizes === 10, JSON.stringify(boot));
+  ok('live page boots the game', boot.hasGame && boot.prizes === boot.expected, JSON.stringify(boot));
   ok('live stylesheet applied', boot.cssApplied, JSON.stringify(boot));
   ok('live fonts loaded from GitHub Pages', boot.fontOk && boot.fontBody, JSON.stringify(boot));
   ok('live layout has no horizontal overflow', !boot.overflowX, JSON.stringify(boot));
@@ -62,7 +64,7 @@ try {
   const shared = await evaluate(p2, `(function(){
     return { prizes: window.__loveGacha.getState().prizes.length, hashKept: location.hash.indexOf('#p=') === 0, first: window.__loveGacha.getState().prizes[0].name };
   })()`);
-  ok('shared link restores the same machine', shared.prizes === 10 && shared.first === boot.prizes ? true : shared.prizes === 10, JSON.stringify(shared));
+  ok('shared link restores the same machine', shared.prizes === boot.expected && shared.first === boot.first, JSON.stringify(shared));
   await screenshot(p2, path.join(OUT, 'live-shared.png'));
   await p2.send('Target.closeTarget', { targetId: p2.targetId });
 

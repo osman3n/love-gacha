@@ -27,42 +27,49 @@
   var TIER_BY_ID = {};
   TIERS.forEach(function (t) { TIER_BY_ID[t.id] = t; });
 
-  // Default prize sets, written in Hong Kong Traditional Chinese. These are
-  // DATA (the user's own list), not interface chrome, so they stay here in a
-  // single language rather than going through i18n.
+  /* ------------------------------------------------------------------
+   * Default prize sets. Every built-in prize carries a `key`; the words the
+   * player actually sees come from js/i18n.js in their language, so the
+   * starter machine speaks both locales. The stored `name` is the Hong Kong
+   * Chinese original and stays as the fallback. The instant someone edits a
+   * prize name the key is dropped and their own words are kept verbatim.
+   * ------------------------------------------------------------------ */
   var PRESET_DAILY = [
-    { emoji: '🫂', name: '超長待機抱抱', tier: 'common', weight: 26 },
-    { emoji: '🧋', name: '一杯珍珠奶茶自由', tier: 'common', weight: 22 },
-    { emoji: '😹', name: '陪你發癲十分鐘', tier: 'common', weight: 14 },
-    { emoji: '🎬', name: '陪你睇一部爛片', tier: 'rare', weight: 12 },
-    { emoji: '🍳', name: '我煮一餐飯（連洗碗）', tier: 'rare', weight: 9 },
-    { emoji: '🧸', name: '商場公仔隨便揀一隻', tier: 'epic', weight: 7 },
-    { emoji: '🎁', name: '神秘盲盒禮物', tier: 'epic', weight: 5 },
-    { emoji: '💍', name: '「你講咩我都應承」券', tier: 'legendary', weight: 3 },
-    { emoji: '✈️', name: '週末小旅行（我出錢）', tier: 'mythic', weight: 1 },
-    { emoji: '🙇', name: '一個誠懇嘅「我錯了」', tier: 'common', weight: 1 }
+    { key: 'hug',       emoji: '🫂', name: '超長待機抱抱',           tier: 'common',    weight: 18 },
+    { key: 'boba',      emoji: '🧋', name: '一杯珍珠奶茶自由',       tier: 'common',    weight: 16 },
+    { key: 'nonsense',  emoji: '😹', name: '陪你發癲十分鐘',         tier: 'common',    weight: 12 },
+    { key: 'photo',     emoji: '📸', name: '一張認真合照（我肯影）', tier: 'common',    weight: 8 },
+    { key: 'playlist',  emoji: '🎧', name: '你揀歌我聽足全程',       tier: 'common',    weight: 7 },
+    { key: 'snack',     emoji: '🍫', name: '偷偷買返你鍾意嘅零食',   tier: 'common',    weight: 7 },
+    { key: 'coffee',    emoji: '☕', name: '朝早一杯你鍾意嘅咖啡',   tier: 'common',    weight: 6 },
+    { key: 'movie',     emoji: '🎬', name: '陪你睇一部爛片',         tier: 'rare',      weight: 8 },
+    { key: 'cook',      emoji: '🍳', name: '我煮一餐飯（連洗碗）',   tier: 'rare',      weight: 7 },
+    { key: 'plush',     emoji: '🧸', name: '商場公仔隨便揀一隻',     tier: 'epic',      weight: 4 },
+    { key: 'mystery',   emoji: '🎁', name: '神秘盲盒禮物',           tier: 'epic',      weight: 3 },
+    { key: 'promise',   emoji: '🫡', name: '「你講咩我都應承」券',   tier: 'legendary', weight: 3 },
+    { key: 'allday',    emoji: '🫶', name: '全日陪住你（手機熄機）', tier: 'mythic',    weight: 1 }
   ];
 
   var PRESET_CHAOS = [
-    { emoji: '🧽', name: '今日啲碗你洗', tier: 'common', weight: 24 },
-    { emoji: '📵', name: '手機沒收一個鐘', tier: 'common', weight: 18 },
-    { emoji: '🎤', name: '唱首情歌俾我聽', tier: 'rare', weight: 16 },
-    { emoji: '🤡', name: '發一條土味情話上 IG', tier: 'rare', weight: 14 },
-    { emoji: '🧠', name: '答我三條送命題', tier: 'epic', weight: 12 },
-    { emoji: '🏃', name: '揹我行一百米', tier: 'epic', weight: 9 },
-    { emoji: '👑', name: '做一日皇帝（我服侍你）', tier: 'legendary', weight: 5 },
-    { emoji: '💒', name: '下次紀念日我全包', tier: 'mythic', weight: 2 }
+    { key: 'dishes',      emoji: '🧽', name: '今日啲碗你洗',           tier: 'common',    weight: 24 },
+    { key: 'nophone',     emoji: '📵', name: '手機沒收一個鐘',         tier: 'common',    weight: 18 },
+    { key: 'sing',        emoji: '🎤', name: '唱首情歌俾我聽',         tier: 'rare',      weight: 16 },
+    { key: 'cringe',      emoji: '🤡', name: '發一條土味情話上 IG',    tier: 'rare',      weight: 14 },
+    { key: 'quiz',        emoji: '🧠', name: '答我三條送命題',         tier: 'epic',      weight: 12 },
+    { key: 'piggyback',   emoji: '🏃', name: '揹我行一百米',           tier: 'epic',      weight: 9 },
+    { key: 'king',        emoji: '👑', name: '做一日皇帝（我服侍你）', tier: 'legendary', weight: 5 },
+    { key: 'anniversary', emoji: '💒', name: '下次紀念日我全包',       tier: 'mythic',    weight: 2 }
   ];
 
   var PRESET_SPOILED = [
-    { emoji: '🍰', name: '甜品店隨便點', tier: 'common', weight: 22 },
-    { emoji: '🎟️', name: '戲飛兩張', tier: 'common', weight: 20 },
-    { emoji: '💐', name: '一束唔講道理嘅花', tier: 'rare', weight: 18 },
-    { emoji: '🛍️', name: '清空購物車一件', tier: 'rare', weight: 15 },
-    { emoji: '⌚', name: '心心念念嘅小物', tier: 'epic', weight: 12 },
-    { emoji: '🎂', name: '生日被認真對待', tier: 'epic', weight: 8 },
-    { emoji: '💌', name: '一封手寫情書', tier: 'legendary', weight: 4 },
-    { emoji: '🌏', name: '話走就走嘅旅行', tier: 'mythic', weight: 1 }
+    { key: 'dessert',  emoji: '🍰', name: '甜品店隨便點',       tier: 'common',    weight: 22 },
+    { key: 'tickets',  emoji: '🎟️', name: '戲飛兩張',           tier: 'common',    weight: 20 },
+    { key: 'flowers',  emoji: '💐', name: '一束唔講道理嘅花',   tier: 'rare',      weight: 18 },
+    { key: 'cart',     emoji: '🛍️', name: '清空購物車一件',     tier: 'rare',      weight: 15 },
+    { key: 'wishlist', emoji: '⌚', name: '心心念念嘅小物',     tier: 'epic',      weight: 12 },
+    { key: 'birthday', emoji: '🎂', name: '生日被認真對待',     tier: 'epic',      weight: 8 },
+    { key: 'letter',   emoji: '💌', name: '一封手寫情書',       tier: 'legendary', weight: 4 },
+    { key: 'gem',      emoji: '💎', name: '一件你唔捨得買嘅嘢', tier: 'mythic',    weight: 1 }
   ];
 
   var PRESETS = {
@@ -76,13 +83,22 @@
   }
 
   function clonePrize(p) {
-    return { id: p.id, emoji: p.emoji, name: p.name, tier: p.tier, weight: p.weight };
+    var out = { id: p.id, emoji: p.emoji, name: p.name, tier: p.tier, weight: p.weight };
+    if (p.key) out.key = p.key;
+    return out;
+  }
+
+  // Built-in prizes carry a translation key; anything the player typed does not.
+  function cleanKey(value) {
+    if (typeof value !== 'string') return '';
+    var key = value.trim();
+    return /^[a-z][a-z0-9]{0,23}$/.test(key) ? key : '';
   }
 
   function preset(name) {
     var src = PRESETS[name] || PRESET_DAILY;
     return src.map(function (p) {
-      return { id: uid(), emoji: p.emoji, name: p.name, tier: p.tier, weight: p.weight };
+      return { id: uid(), key: p.key, emoji: p.emoji, name: p.name, tier: p.tier, weight: p.weight };
     });
   }
 
@@ -129,13 +145,16 @@
         if (seen[id]) id = uid();
         seen[id] = true;
         var tier = TIER_BY_ID[p.tier] ? p.tier : 'common';
-        list.push({
+        var row = {
           id: id,
           emoji: cleanEmoji(p.emoji) || '🎁',
           name: name,
           tier: tier,
           weight: cleanWeight(p.weight)
-        });
+        };
+        var key = cleanKey(p.key);
+        if (key) row.key = key;
+        list.push(row);
       }
     }
     if (!list.length) list = preset('daily');
@@ -211,12 +230,15 @@
       if (!h || typeof h !== 'object') continue;
       var name = cleanText(h.name, 40);
       if (!name) continue;
-      out.push({
+      var entry = {
         emoji: cleanEmoji(h.emoji) || '🎁',
         name: name,
         tier: TIER_BY_ID[h.tier] ? h.tier : 'common',
         at: typeof h.at === 'string' ? h.at.slice(0, 40) : new Date().toISOString()
-      });
+      };
+      var hKey = cleanKey(h.key);
+      if (hKey) entry.key = hKey;
+      out.push(entry);
     }
     return out;
   }
@@ -249,8 +271,10 @@
     return decodeURIComponent(escape(atob(s + pad)));
   }
 
+  // The key is last so a link sent to someone on the other language still
+  // arrives in their own words; an edited prize simply has no key.
   function compactPrizes(prizes) {
-    return prizes.map(function (p) { return [p.emoji, p.name, p.tier, p.weight]; });
+    return prizes.map(function (p) { return [p.emoji, p.name, p.tier, p.weight, p.key || '']; });
   }
 
   // Share payload is intentionally compact so URLs stay QR-friendly.
@@ -274,7 +298,7 @@
       for (var i = 0; i < payload.p.length && prizes.length < MAX_PRIZES; i++) {
         var row = payload.p[i];
         if (!Array.isArray(row)) continue;
-        prizes.push({ id: uid(), emoji: row[0], name: row[1], tier: row[2], weight: row[3] });
+        prizes.push({ id: uid(), emoji: row[0], name: row[1], tier: row[2], weight: row[3], key: row[4] });
       }
       if (!prizes.length) return null;
       return {
@@ -294,12 +318,14 @@
   }
 
   function historyEntry(prize) {
-    return {
+    var entry = {
       emoji: prize.emoji,
       name: prize.name,
       tier: prize.tier,
       at: new Date().toISOString()
     };
+    if (prize.key) entry.key = prize.key;
+    return entry;
   }
 
   return {

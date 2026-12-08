@@ -1132,6 +1132,7 @@ input { user-select: text; -webkit-user-select: text; }
 
 .tier-picker {
   display: flex;
+  flex-wrap: wrap;
   gap: calc(var(--u) * 5);
   overflow-x: auto;
   scrollbar-width: none;
@@ -1140,9 +1141,9 @@ input { user-select: text; -webkit-user-select: text; }
 .tier-picker::-webkit-scrollbar { display: none; }
 .tier-chip {
   flex: 0 0 auto;
-  font-size: calc(var(--u) * 12);
+  font-size: calc(var(--u) * 10.5);
   font-weight: 600;
-  padding: calc(var(--u) * 7) calc(var(--u) * 10);
+  padding: calc(var(--u) * 7) calc(var(--u) * 8);
   border-radius: calc(var(--u) * 12);
   background: rgba(255, 255, 255, 0.06);
   border: 1.5px solid transparent;
@@ -1150,7 +1151,8 @@ input { user-select: text; -webkit-user-select: text; }
   transition: all 0.18s;
   display: inline-flex;
   align-items: center;
-  gap: calc(var(--u) * 4);
+  gap: calc(var(--u) * 3.5);
+  letter-spacing: -0.1px;
   white-space: nowrap;
 }
 .tier-chip[data-tier]::before {

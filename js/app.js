@@ -250,7 +250,7 @@
     // English already says it; only a Chinese build earns the second line.
     $('cardTierZh').hidden = I.getLocale() === 'en';
     $('cardEmoji').textContent = prize.emoji;
-    $('cardName').textContent = prize.name;
+    $('cardName').textContent = displayName(prize);
     $('cardChance').textContent = t('reveal.chance', { pct: M.formatPct(result.chance) });
     $('cardQuip').textContent = I.quip(tier.id);
 
@@ -294,7 +294,7 @@
         fx.toast({
           icon: '💌',
           title: t('toast.msgTitle'),
-          text: t('toast.msgText', { name: prize.name }),
+          text: t('toast.msgText', { name: displayName(prize) }),
           duration: 3200
         });
         Sound.notification();
@@ -345,7 +345,7 @@
       haptic([8, 40, 8]);
       fx.shake($('screenPlay'));
       fx.burst({ count: 26, y: window.innerHeight * 0.55, power: 0.8 });
-      var names = state.prizes.map(function (p) { return p.emoji + ' ' + p.name; });
+      var names = state.prizes.map(function (p) { return p.emoji + ' ' + displayName(p); });
       interval = setInterval(function () {
         tickIndex++;
         slot.textContent = names[tickIndex % names.length];
@@ -488,7 +488,7 @@
       row.innerHTML =
         '<div class="prize-line">' +
           '<input class="prize-emoji" data-role="emoji" value="' + escapeHtml(p.emoji) + '" maxlength="8" aria-label="' + escapeHtml(t('editor.emojiLabel')) + '">' +
-          '<input class="prize-name" data-role="name" value="' + escapeHtml(p.name) + '" maxlength="40" placeholder="' + escapeHtml(t('editor.placeholder')) + '" aria-label="' + escapeHtml(t('editor.nameLabel')) + '">' +
+          '<input class="prize-name" data-role="name" value="' + escapeHtml(displayName(p)) + '" maxlength="40" placeholder="' + escapeHtml(t('editor.placeholder')) + '" aria-label="' + escapeHtml(t('editor.nameLabel')) + '">' +
           '<button class="row-del" data-role="del" aria-label="' + escapeHtml(t('editor.delLabel')) + '">🗑</button>' +
         '</div>' +
         '<div class="tier-picker">' +
@@ -529,6 +529,17 @@
     });
   }
 
+  /* Built-in prizes show the locale's own words; anything the player typed
+     is shown exactly as written. */
+  function displayName(item) {
+    if (!item) return '';
+    if (item.key) {
+      var localised = I.prizeName(item.key);
+      if (localised) return localised;
+    }
+    return item.name || '';
+  }
+
   function prizeById(id) {
     for (var i = 0; i < state.prizes.length; i++) if (state.prizes[i].id === id) return state.prizes[i];
     return null;
@@ -544,6 +555,9 @@
     editorDirty = true;
 
     if (role === 'name') {
+      // Typing replaces the built-in wording, so the prize stops following
+      // the language switch from here on.
+      if (prize.key) delete prize.key;
       prize.name = event.target.value;
       renderDomeCaps();
     } else if (role === 'emoji') {
@@ -606,6 +620,7 @@
     if (!prize) return;
     if (role === 'name') {
       prize.name = M.cleanText(event.target.value, 40);
+      if (prize.key) delete prize.key;
       event.target.value = prize.name;
     } else if (role === 'emoji') {
       prize.emoji = M.cleanEmoji(event.target.value) || '🎁';
@@ -681,7 +696,7 @@
       row.innerHTML =
         '<div class="odds-row__emoji">' + escapeHtml(p.emoji) + '</div>' +
         '<div class="odds-row__main">' +
-          '<div class="odds-row__name">' + escapeHtml(p.name) + '</div>' +
+          '<div class="odds-row__name">' + escapeHtml(displayName(p)) + '</div>' +
           '<div class="odds-row__meta">' + escapeHtml(I.tierLabel(tier.id)) + ' · ' + escapeHtml(t('balanced.target')) + '</div>' +
         '</div>' +
         '<input class="num-input" data-role="pct" type="number" min="0" max="100" step="1" value="' + pct.toFixed(1) + '">' +
@@ -737,7 +752,7 @@
       row.innerHTML =
         '<div class="odds-row__emoji">' + escapeHtml(p.emoji) + '</div>' +
         '<div class="odds-row__main">' +
-          '<div class="odds-row__name">' + escapeHtml(p.name) + '</div>' +
+          '<div class="odds-row__name">' + escapeHtml(displayName(p)) + '</div>' +
           '<div class="odds-bar"><i style="width:' + (max > 0 ? (c.chance / max) * 100 : 0).toFixed(1) + '%;' +
             '--chip-color:' + tier.accent + ';--chip-color2:' + tier.accent2 + '"></i></div>' +
         '</div>' +
@@ -801,7 +816,7 @@
       row.innerHTML =
         '<div class="history-row__emoji">' + escapeHtml(h.emoji) + '</div>' +
         '<div class="history-row__main">' +
-          '<div class="history-row__name">' + escapeHtml(h.name) + '</div>' +
+          '<div class="history-row__name">' + escapeHtml(displayName(h)) + '</div>' +
           '<div class="history-row__time">' + label + '</div>' +
         '</div>' +
         '<div class="tier-dot">' + escapeHtml(I.tierShort(tier.id)) + '</div>';
@@ -846,7 +861,7 @@
       mini.style.setProperty('--chip-color2', tier.accent2);
       mini.innerHTML =
         '<div class="mini-card__emoji">' + escapeHtml(c.prize.emoji) + '</div>' +
-        '<div class="mini-card__name">' + escapeHtml(c.prize.name) + '</div>' +
+        '<div class="mini-card__name">' + escapeHtml(displayName(c.prize)) + '</div>' +
         '<div class="mini-card__pct">' + M.formatPct(c.chance) + '</div>';
       list.appendChild(mini);
     });
@@ -1319,7 +1334,12 @@
     getState: function () { return state; },
     spin: spin,
     openSheet: openSheet,
-    closeSheet: closeSheet,
+    closeSheet: function (id) {
+      // Called with no argument (tests, console, the odd stray handler) it
+      // closes whatever is on top instead of silently doing nothing.
+      if (id) return closeSheet(id);
+      return closeTopSheet();
+    },
     shareLink: shareLink,
     showReveal: showReveal,
     hideReveal: hideReveal,

@@ -21,7 +21,7 @@ console.log('love-gacha model');
 
 test('defaults are a complete, 100-weight set', () => {
   const state = M.defaultState();
-  assert.equal(state.prizes.length, 10);
+  assert.equal(state.prizes.length, M.PRESETS.daily.length);
   assert.equal(M.totalWeight(state.prizes), 100);
   const chances = M.withChances(state.prizes);
   const sum = chances.reduce((a, c) => a + c.chance, 0);
@@ -83,6 +83,26 @@ test('share link round-trips Chinese names, emoji and weights', () => {
   assert.equal(decoded.prizes[0].tier, state.prizes[0].tier);
 });
 
+test('built-in prizes carry a translation key through share links', () => {
+  const state = M.defaultState();
+  assert.ok(state.prizes.every((p) => p.key), 'every preset prize has a key');
+  const decoded = M.decodeShare(M.encodeShare(state));
+  assert.equal(decoded.prizes[0].key, state.prizes[0].key);
+
+  // A player-typed prize has no key and must survive exactly as typed.
+  state.prizes[0].name = '我寫嘅獎品';
+  delete state.prizes[0].key;
+  const own = M.decodeShare(M.encodeShare(state));
+  assert.equal(own.prizes[0].name, '我寫嘅獎品');
+  assert.ok(!own.prizes[0].key, 'typed prizes stay unlocalised');
+
+  // Hostile keys are dropped rather than trusted.
+  const dirty = M.sanitizePrizes([{ name: 'x', weight: 1, key: 'Bad Key!' }]);
+  assert.ok(!dirty[0].key, 'malformed key removed');
+  const clean = M.sanitizePrizes([{ name: 'x', weight: 1, key: 'boba' }]);
+  assert.equal(clean[0].key, 'boba');
+});
+
 test('share parser rejects garbage without throwing', () => {
   for (const bad of ['', 'nope', '%%%%', 'a'.repeat(20000), null, 42]) {
     assert.equal(M.decodeShare(bad), null);
@@ -119,8 +139,8 @@ test('sanitising hostile state keeps the game playable', () => {
 });
 
 test('empty prize lists fall back to the default set', () => {
-  assert.equal(M.sanitizeState({ prizes: [] }).prizes.length, 10);
-  assert.equal(M.sanitizeState({ prizes: [{ name: '', weight: 3 }] }).prizes.length, 10);
+  assert.equal(M.sanitizeState({ prizes: [] }).prizes.length, M.PRESETS.daily.length);
+  assert.equal(M.sanitizeState({ prizes: [{ name: '', weight: 3 }] }).prizes.length, M.PRESETS.daily.length);
 });
 
 test('percent formatting is readable', () => {

@@ -18,10 +18,10 @@
 
 | 档位 | 中文 | 默认概率 | 抽中时 |
 | --- | --- | --- | --- |
-| mythic | 神话 | 1% | 三倍粒子、emoji 环绕、假通知、MYTHIC! 印章 |
-| legendary | 传说 | 3% | 双倍彩带、彩带雨、LEGENDARY! |
-| epic | 史诗 | 7% | 中等烟花、EPIC! |
-| rare | 稀有 | 15% | 小烟花、NICE! |
+| mythic | 神話 | 1% | 三倍粒子、emoji 環繞、假通知、MYTHIC! 印章 |
+| legendary | 傳說 | 3% | 雙倍彩帶、彩帶雨、LEGENDARY! |
+| epic | 史詩 | 7% | 中等煙花、EPIC! |
+| rare | 稀有 | 15% | 小煙花、NICE! |
 | common | 普通 | 剩下的 | OK! |
 
 概率可以随便改，改完还是 100%。
@@ -56,14 +56,18 @@ npx serve .
 
 直接在页面上点「奖品设置」改，存在浏览器里。想给两个人各自一份不同的清单，用「分享给对方」生成链接发过去。
 
-想改默认奖品（新用户第一次打开看到的那套），编辑 `js/model.js` 里的 `DEFAULT_PRIZES` 和 `PRESETS`。
+想改默认奖品（新用户第一次打开看到的那套），编辑 `js/model.js` 里的 `PRESET_DAILY` / `PRESET_CHAOS` / `PRESET_SPOILED`。
+
+预设奖品不是写死一行字的：每条带一个 `key`（例如 `boba`），真正的显示文字放在 `js/i18n.js` 的 `PRIZE_NAMES`，中英各一份。所以切换语言时，机器自带的奖品会跟着换语言，分享链接发给对方也会变成对方的语言。
+
+你自己改过名字的奖品就固定成你写的字，两种语言下都原样显示——编辑名字的那一刻它就跟语言系统脱钩了。想让它重新跟着翻译，把该条奖品从列表里删掉，再加回来（会拿到新的 `key`），或者在 `PRIZE_NAMES` 里加一条。
 
 ## 项目结构
 
 ```
 index.html            页面骨架：抽奖屏、结果卡、六个底部面板
 css/style.css         全部皮肤。尺寸统一走 --u（按屏宽缩放）
-js/model.js           纯逻辑：概率归一、加权抽取、分享编解码、文案清洗
+js/model.js           纯逻辑：概率归一、加权抽取、分享编解码、文案清洗、预设奖品
 js/audio.js           Web Audio 合成音效 + BGM 循环
 js/fx.js              彩带、粒子、meme 字卡、假通知、震动
 js/i18n.js            繁體（香港）与 English 两套完整文案
@@ -76,10 +80,11 @@ tools/                验证脚本（见下）
 ## 验证
 
 ```bash
-node tools/test-model.mjs     # 概率、分享编解码、脏数据清洗（10 项）
+node tools/test-model.mjs     # 概率、分享编解码、脏数据清洗、翻译 key（11 项）
 node tools/verify.mjs         # 5 种 iPhone 尺寸 + 功能流程，出截图
 node tools/verify-extra.mjs   # 横屏、刷新后持久化、连抽 10 次
 node tools/verify-lang.mjs    # 中英切换、无简体字、语言持久化（21 项）
+node tools/verify-prize-lang.mjs  # 预设奖品跟语言走、自己写的奖品不跟着变（12 项）
 node tools/shoot-tiers.mjs    # 五个等级的结果卡，印章不压住文字
 node tools/shoot-motion.mjs   # 抽奖各阶段与面板动画的截图
 node tools/verify-lang-live-repaint.mjs  # 切换语言时已打开的面板会即时重绘

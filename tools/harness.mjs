@@ -125,6 +125,16 @@ export class CDP {
     if (!this.handlers.has(method)) this.handlers.set(method, []);
     this.handlers.get(method).push(fn);
   }
+  close() {
+    for (const { reject } of this.pending.values()) reject(new Error('CDP closed'));
+    this.pending.clear();
+    this.handlers.clear();
+    try {
+      this.ws.close();
+    } catch (e) {
+      /* already gone */
+    }
+  }
 }
 
 export async function openPage(cdp, url, { width = 393, height = 852, scale = 3, mobile = true } = {}) {
