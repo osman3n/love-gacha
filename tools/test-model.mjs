@@ -162,4 +162,16 @@ test('presets are complete and sanitise cleanly', () => {
   }
 });
 
+test('the whatever-you-say voucher is the mythic grand prize', () => {
+  const daily = M.preset('daily');
+  const top = daily.filter((p) => p.tier === 'mythic');
+  assert.equal(top.length, 1, 'exactly one mythic prize');
+  assert.equal(top[0].key, 'promise');
+  assert.equal(top[0].weight, 1, 'the grand prize stays a 1% pull');
+  const rest = daily.filter((p) => p.tier === 'legendary');
+  assert.equal(rest.length, 1, 'exactly one legendary prize');
+  assert.equal(rest[0].key, 'allday', 'the all-day prize sits one rung down');
+  assert.equal(M.totalWeight(daily), 100);
+});
+
 console.log('\n' + passed + ' checks passed');
