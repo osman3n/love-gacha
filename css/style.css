@@ -618,6 +618,15 @@ input { user-select: text; -webkit-user-select: text; }
   justify-content: center;
   gap: calc(var(--u) * 4);
 }
+
+/* The share action is the second thing people came for, so it gets the width
+   and the gold treatment rather than sitting in the quiet row. */
+#btnShareMain {
+  font-size: calc(var(--u) * 13.5);
+  padding: calc(var(--u) * 12) calc(var(--u) * 14);
+  gap: calc(var(--u) * 6);
+}
+#btnShareMain .btn__shine { animation-duration: 3.4s; }
 .quickbar button {
   font-size: calc(var(--u) * 11.5);
   color: var(--ink-dim);

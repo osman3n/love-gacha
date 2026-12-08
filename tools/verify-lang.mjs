@@ -41,7 +41,7 @@ const cdp = await CDP.connect(wsUrl);
 const page = await openPage(cdp, url + '/index.html', { width: 393, height: 852, scale: 2 });
 
 const collect = () => evaluate(page, `(function(){
-  var ids = ['heroTitle','heroSub','forLine','btnSpinLabel','btnEdit','btnOdds','btnShare','btnHistory','btnPreset'];
+  var ids = ['heroTitle','heroSub','forLine','btnSpinLabel','btnEdit','btnOdds','btnShareMainLabel','btnHistory','btnPreset'];
   var out = {};
   ids.forEach(function(id){ var el = document.getElementById(id); if (el) out[id] = el.textContent.replace(/\\s+/g,' ').trim(); });
   return {

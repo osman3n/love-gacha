@@ -52,6 +52,7 @@
         edit: '✏️ 獎品設定',
         odds: '📊 機會率一覽',
         share: '🔗 分享俾對方',
+        shareMain: '🔗 分享俾對方',
         history: '🕘 抽獎紀錄',
         preset: '🎲 換一套'
       },
@@ -59,7 +60,10 @@
         chance: '機會率 {pct}',
         again: '再抽一次',
         claim: '😼 假裝冇抽到',
-        accept: '💖 收下了'
+        accept: '💖 收下了',
+        share: '🔗 分享呢個獎品',
+        shareText: '我啱啱抽到{name}！（機會率 {pct}）你都嚟抽下～',
+        shareToast: '分享文字已複製，send 俾 TA 啦 💌'
       },
       editor: {
         title: '獎品設定',
@@ -293,6 +297,7 @@
         edit: '✏️ Prizes',
         odds: '📊 Odds',
         share: '🔗 Share',
+        shareMain: '🔗 Share this machine',
         history: '🕘 History',
         preset: '🎲 Swap set'
       },
@@ -300,7 +305,10 @@
         chance: 'Odds {pct}',
         again: 'Draw again',
         claim: '😼 Pretend I missed',
-        accept: '💖 Mine'
+        accept: '💖 Mine',
+        share: '🔗 Share this prize',
+        shareText: 'I just drew {name}! (Odds {pct}) Come try the machine.',
+        shareToast: 'Share text copied — send it over 💌'
       },
       editor: {
         title: 'Prizes',

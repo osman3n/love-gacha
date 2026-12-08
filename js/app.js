@@ -111,9 +111,10 @@
     $('btnSpinLabel').textContent = busy ? t('spin.spinning') : (currentSpinLabel || t('spin.start'));
     $('btnEdit').textContent = t('dock.edit');
     $('btnOdds').textContent = t('dock.odds');
-    $('btnShare').textContent = t('dock.share');
+    $('btnShareMainLabel').textContent = t('dock.shareMain');
     $('btnHistory').textContent = t('dock.history');
     $('btnPreset').textContent = t('dock.preset');
+    $('btnSharePrizeLabel').textContent = t('reveal.share');
     $('btnAgain').innerHTML = '<span class="btn__shine" aria-hidden="true"></span>' + t('reveal.again');
     $('btnClaim').textContent = t('reveal.claim');
     $('btnAccept').textContent = t('reveal.accept');
@@ -237,8 +238,11 @@
     el.setAttribute('data-tier', tierId);
   }
 
+  var currentPrize = null;
+
   function showReveal(result) {
     var prize = result.prize;
+    currentPrize = { prize: prize, chance: result.chance };
     var tier = tierOf(prize.tier);
     var copy = tierTier(tier.id);
 
@@ -892,14 +896,14 @@
     host.appendChild(hint);
   }
 
-  function copyText(text, btn) {
+  function copyText(text, btn, message) {
     var done = function () {
       Sound.play('ding', 'rare');
       if (btn) {
         btn.textContent = t('share.copied');
         setTimeout(function () { btn.textContent = t('share.copy'); }, 1500);
       }
-      toastInline(t('share.copyToast'));
+      toastInline(message || t('share.copyToast'));
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done).catch(function () { legacyCopy(text); done(); });
@@ -919,6 +923,28 @@
     ta.select();
     try { document.execCommand('copy'); } catch (err) { /* noop */ }
     ta.remove();
+  }
+
+  function prizeShareText() {
+    if (!currentPrize) return '';
+    return t('reveal.shareText', {
+      name: displayName(currentPrize.prize),
+      pct: M.formatPct(currentPrize.chance)
+    });
+  }
+
+  function sharePrize() {
+    var text = prizeShareText();
+    if (!text) return;
+    var link = shareLink();
+    Sound.play('tap');
+    if (navigator.share) {
+      navigator.share({ title: t('share.shareTitle'), text: text, url: link })
+        .then(function () { Sound.play('pop'); })
+        .catch(function () { /* dismissed */ });
+      return;
+    }
+    copyText(text + '\n' + link, null, t('reveal.shareToast'));
   }
 
   function nativeShare() {
@@ -1114,6 +1140,7 @@
     $('btnAgain').addEventListener('click', function () {
       hideReveal(function () { spin(); });
     });
+    $('btnSharePrize').addEventListener('click', sharePrize);
     $('btnAccept').addEventListener('click', function () {
       Sound.play('pop');
       hideReveal(function () {
@@ -1143,7 +1170,7 @@
     });
     $('btnOdds').addEventListener('click', function () { openSheet('sheetOdds', { render: renderOdds }); });
     $('btnHistory').addEventListener('click', function () { openSheet('sheetHistory', { render: renderHistory }); });
-    $('btnShare').addEventListener('click', function () { openSheet('sheetShare', { render: renderShare }); });
+    $('btnShareMain').addEventListener('click', function () { openSheet('sheetShare', { render: renderShare }); });
     $('btnSettings').addEventListener('click', function () { openSheet('sheetSettings', { render: renderSettings }); });
     $('btnShareNative').addEventListener('click', nativeShare);
 
@@ -1354,6 +1381,7 @@
     },
     shareLink: shareLink,
     showReveal: showReveal,
+    sharePrize: sharePrize,
     hideReveal: hideReveal,
     setLang: function (v) {
       state.lang = v;
