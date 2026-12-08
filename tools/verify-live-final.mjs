@@ -4,6 +4,11 @@ const { proc, wsUrl } = await launchChrome(9353);
 const cdp = await CDP.connect(wsUrl);
 const page = await openPage(cdp, 'https://osman3n.github.io/love-gacha/', { width: 393, height: 852, scale: 2 });
 await sleep(2200);
+// Judge the deployed build as a first-time visitor, not the list saved by an
+// earlier run in this reused Chrome profile.
+await page.send('Runtime.evaluate', { expression: 'try { localStorage.clear(); } catch (e) {}' });
+await page.send('Page.navigate', { url: 'https://osman3n.github.io/love-gacha/' });
+await sleep(2600);
 await evaluate(page, `(function(){ var c=document.querySelector('#welcomeBody .mini-card'); if(c) c.click(); })()`);
 await sleep(500);
 

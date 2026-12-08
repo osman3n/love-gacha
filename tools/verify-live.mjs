@@ -14,6 +14,13 @@ try {
   const page = await openPage(cdp, LIVE, { width: 393, height: 852, scale: 2 });
   await sleep(2500);
 
+  // A reused Chrome profile keeps this origin's localStorage, so the visitor
+  // would boot the prize list they saved on an older build. Judge the deployed
+  // build by a first-time visitor instead.
+  await page.send('Runtime.evaluate', { expression: 'try { localStorage.clear(); } catch (e) {}' });
+  await page.send('Page.navigate', { url: LIVE });
+  await sleep(2500);
+
   const boot = await evaluate(page, `(function(){
     return {
       title: document.title,
