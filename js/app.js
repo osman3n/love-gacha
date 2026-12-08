@@ -1300,9 +1300,12 @@
     applyState();
     bindEvents();
 
-    if (stored && stored.upgraded) {
+    if (stored && stored.upgraded && stored.upgraded.changed) {
       save();
       setTimeout(function () { toastInline(t('toast.presetUpdated')); }, 900);
+    } else if (stored && stored.upgraded && stored.upgraded.set) {
+      // Keys were attached quietly, so the choice survives the next visit.
+      save();
     }
 
     // gentle idle life

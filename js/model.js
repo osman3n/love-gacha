@@ -251,14 +251,30 @@
     return '';
   }
 
-  // One-way upgrade of a machine still holding a shipped default list. Returns
-  // the set name that was applied, or '' when nothing needed doing.
+  // A comparable fingerprint of a prize list, ignoring ids.
+  function listSignature(prizes) {
+    if (!Array.isArray(prizes)) return '';
+    return prizes.map(function (p) {
+      return [p.emoji, p.name, p.tier, p.weight].join('\u0001');
+    }).join('\u0002');
+  }
+
+  // One-way upgrade of a machine still holding a shipped default list.
+  // Always adopts the current set so the prizes gain their translation keys;
+  // 'changed' says whether the player will actually see different prizes.
   function upgradePreset(state) {
-    if (!state || state.presetRev === PRESET_REV) return '';
+    var result = { set: '', changed: false };
+    if (!state || state.presetRev === PRESET_REV) return result;
     var name = stockPresetName(state.prizes);
-    if (name) state.prizes = preset(name);
+    if (name) {
+      var before = listSignature(state.prizes);
+      var next = preset(name);
+      result.set = name;
+      result.changed = listSignature(next) !== before;
+      state.prizes = next;
+    }
     state.presetRev = PRESET_REV;
-    return name;
+    return result;
   }
 
   function codePoints(str) {
@@ -503,6 +519,7 @@
     sanitizePrizes: sanitizePrizes,
     preset: preset,
     stockPresetName: stockPresetName,
+    listSignature: listSignature,
     upgradePreset: upgradePreset,
     uid: uid,
     totalWeight: totalWeight,

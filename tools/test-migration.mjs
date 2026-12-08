@@ -31,7 +31,8 @@ for (const commit of SHIPPED) {
     check(commit + ' ' + name + ' recognised', M.stockPresetName(stale), name);
 
     const st = M.sanitizeState({ prizes: stale, presetRev: 0 });
-    check(commit + ' ' + name + ' upgraded', M.upgradePreset(st), name);
+    var up = M.upgradePreset(st);
+    check(commit + ' ' + name + ' upgraded', up.set, name);
     check(commit + ' ' + name + ' matches current', st.prizes.length, M.PRESETS[name].length);
     check(commit + ' ' + name + ' carries keys', st.prizes.every((p) => !!p.key), true);
   }
@@ -49,7 +50,7 @@ const sv = M.sanitizeState({ prizes: edited, presetRev: 0 });
 const before = sv.prizes.map((p) => p.weight).join(',');
 M.upgradePreset(sv);
 check('weight tweak survives upgrade', sv.prizes.map((p) => p.weight).join(','), before);
-check('rev3 saved list is not re-upgraded', M.upgradePreset(M.sanitizeState({ prizes: M.preset('daily'), presetRev: M.PRESET_REV })), '');
+check('rev3 saved list is not re-upgraded', M.upgradePreset(M.sanitizeState({ prizes: M.preset('daily'), presetRev: M.PRESET_REV })).set, '');
 
 const renamed = M.preset('daily');
 renamed[2].name = '我自己改嘅';
@@ -62,13 +63,21 @@ check('extra prize is respected', M.stockPresetName(M.sanitizePrizes(added)), ''
 const reordered = M.preset('daily').reverse();
 check('reordered list is respected', M.stockPresetName(M.sanitizePrizes(reordered)), '');
 
+/* A list whose prizes read the same must refresh silently (translation keys only). */
+const keyless = M.sanitizeState({ prizes: M.sanitizePrizes(M.PRESETS.chaos.map(function (p) {
+  return { emoji: p.emoji, name: p.name, tier: p.tier, weight: p.weight };
+})), presetRev: 0 });
+const silent = M.upgradePreset(keyless);
+check('same-looking list still refreshes', silent.set, 'chaos');
+check('but the player is not told', silent.changed, false);
+check('and it now carries translations', keyless.prizes.every(function (row) { return !!row['key']; }), true);
 /* The actual user complaint: rev3 -> current swaps the grand prize. */
 const r3 = M.sanitizeState({ prizes: M.sanitizePrizes(loadAt('7162dfc').PRESETS.daily), presetRev: 0 });
-check('rev3 applied', M.upgradePreset(r3), 'daily');
+check('rev3 applied', M.upgradePreset(r3).set, 'daily');
 const mythic = r3.prizes.filter((p) => p.tier === 'mythic');
 check('mythic is the voucher', mythic.length === 1 ? mythic[0].key : 'none', 'promise');
 check('legendary is the all-day one', r3.prizes.filter((p) => p.tier === 'legendary').map((p) => p.key), ['allday']);
-check('second run is a no-op', M.upgradePreset(r3), '');
+check('second run is a no-op', M.upgradePreset(r3).set, '');
 check('total weight still 100', r3.prizes.reduce((n, p) => n + p.weight, 0), 100);
 
 console.log(out.join('\n'));
