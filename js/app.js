@@ -88,9 +88,38 @@
 
   function fitUnit() {
     var w = Math.min(window.innerWidth || 390, 520);
-    var u = clamp(w / 390, 0.72, 1.34);
-    document.documentElement.style.setProperty('--u', u.toFixed(4) + 'px');
+    var h = window.innerHeight || 844;
+    // Width sets the type scale, but a short screen must not receive it whole:
+    // 390x844 is the reference, and a 375x667 phone has far less vertical room
+    // for the same furniture.
+    var byWidth = w / 390;
+    var byHeight = h / 844;
+    var u = clamp(Math.min(byWidth, Math.max(byHeight, byWidth * 0.82)), 0.66, 1.34);
+    setUnit(u);
+
+    // A notch, a taller translation or a smaller phone can leave the stage with
+    // less room than the furniture needs. Rather than let pieces squash into
+    // each other, shrink the whole scale until the content genuinely fits.
+    for (var pass = 0; pass < 4; pass++) {
+      var over = stageOverflow();
+      if (over <= 1) break;
+      var stage = document.querySelector('.stage');
+      if (!stage || !stage.clientHeight) break;
+      var fit = (stage.clientHeight - 2) / (stage.scrollHeight || 1);
+      u = clamp(u * Math.max(0.86, fit), 0.52, 1.34);
+      setUnit(u);
+    }
     return u;
+  }
+
+  function setUnit(u) {
+    document.documentElement.style.setProperty('--u', u.toFixed(4) + 'px');
+  }
+
+  function stageOverflow() {
+    var stage = document.querySelector('.stage');
+    if (!stage) return 0;
+    return stage.scrollHeight - stage.clientHeight;
   }
 
   function escapeHtml(str) {
@@ -708,7 +737,7 @@
           '<div class="odds-row__meta">' + escapeHtml(I.tierLabel(tier.id)) + ' · ' + escapeHtml(t('balanced.target')) + '</div>' +
         '</div>' +
         '<input class="num-input" data-role="pct" type="number" min="0" max="100" step="1" value="' + pct.toFixed(1) + '">' +
-        '<span style="font-size:calc(var(--u) * 10.5);opacity:.6">%</span>';
+        '<span class="pct-suffix">%</span>';
       host.appendChild(row);
     });
     var note = document.createElement('div');
@@ -1117,8 +1146,8 @@
       card.innerHTML =
         '<div class="mini-card__emoji" style="font-size:calc(var(--u) * 26)">' + o.emoji + '</div>' +
         '<div style="flex:1 1 auto;min-width:0;text-align:left">' +
-          '<div style="font-size:calc(var(--u) * 15);font-weight:600">' + escapeHtml(t('welcome.' + o.key + '.title')) + '</div>' +
-          '<div style="font-size:calc(var(--u) * 11.5);opacity:.7;margin-top:calc(var(--u) * 2)">' + escapeHtml(t('welcome.' + o.key + '.sub')) + '</div>' +
+          '<div style="font-size:max(13px, calc(var(--u) * 15));font-weight:600">' + escapeHtml(t('welcome.' + o.key + '.title')) + '</div>' +
+          '<div style="font-size:max(10.5px, calc(var(--u) * 11.5));opacity:.7;margin-top:calc(var(--u) * 2)">' + escapeHtml(t('welcome.' + o.key + '.sub')) + '</div>' +
         '</div>' +
         '<div style="font-size:calc(var(--u) * 16);opacity:.6">›</div>';
       card.addEventListener('click', function () {
@@ -1258,6 +1287,7 @@
     });
 
     window.addEventListener('resize', function () { fitUnit(); if (fx) fx.resize(); });
+    // A longer translation makes the cabinet yield a little more room.
     window.addEventListener('orientationchange', function () {
       setTimeout(function () { fitUnit(); if (fx) fx.resize(); }, 120);
     });
@@ -1280,6 +1310,18 @@
 
   var currentPreset = 'daily';
 
+  // Re-run the fitting pass once the real fonts are in place, and again whenever
+  // the paint settles. Without this the machine is sized against fallback-font
+  // metrics and ends up a few pixels too tall.
+  function refitWhenSettled() {
+    fitUnit();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { fitUnit(); });
+    }
+    requestAnimationFrame(function () { fitUnit(); });
+    setTimeout(fitUnit, 260);
+  }
+
   function renderAll() {
     renderStatic();
     renderForWhom();
@@ -1292,6 +1334,8 @@
   function applyState() {
     applyLang();
     renderAll();
+    // Copy length changes between languages, so the stage must be re-measured.
+    if (document.documentElement.style.getPropertyValue('--u')) setTimeout(fitUnit, 0);
     if (busy) $('btnSpinLabel').textContent = t('spin.spinning');
     Sound.setSfx(state.sound);
     Sound.setMusic(state.music);
@@ -1326,6 +1370,7 @@
 
     applyState();
     bindEvents();
+    refitWhenSettled();
 
     if (stored && stored.upgraded && stored.upgraded.changed) {
       save();
@@ -1389,6 +1434,8 @@
       applyLang();
       renderAll();
       repaintOpenSheets();
+      // The other language wraps differently, so the stack height changes.
+      refitWhenSettled();
     },
     locale: currentLocale
   };

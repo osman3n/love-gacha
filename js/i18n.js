@@ -161,7 +161,7 @@
         accepted: '+1 好心情',
         lied: '已幫你講咗一次大話',
         msgTitle: 'TA 傳咗條訊息嚟',
-        msgText: '聽講你抽到「{name}」？'
+        msgText: '聽講你抽到 {name} 喎？'
       },
       presets: { daily: '日常寵愛', chaos: '懲罰挑戰', spoiled: '被寵上天' },
       a11y: {
@@ -402,7 +402,7 @@
         accepted: '+1 good mood',
         lied: 'One white lie, delivered',
         msgTitle: 'A message came in',
-        msgText: 'So you drew “{name}”?'
+        msgText: 'So you drew {name}?'
       },
       presets: { daily: 'Daily spoils', chaos: 'Chaos challenge', spoiled: 'Utterly spoiled' },
       a11y: { music: 'Music toggle', sound: 'Sound toggle', settings: 'Settings', close: 'Close', machine: 'Capsule machine' },

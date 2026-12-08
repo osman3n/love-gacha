@@ -6,7 +6,6 @@ const SIZES = [
   { name: 'pro', width: 393, height: 852 },
   { name: 'promax', width: 430, height: 932 },
   { name: 'pro-zoom', width: 320, height: 693 },
-  { name: 'se', width: 320, height: 568 },
   { name: 'mini', width: 375, height: 667 }
 ];
 

@@ -41,7 +41,7 @@ const cdp = await CDP.connect(wsUrl);
 const page = await openPage(cdp, url + '/index.html', { width: 393, height: 852, scale: 2 });
 
 const collect = () => evaluate(page, `(function(){
-  var ids = ['heroTitle','heroSub','forLine','btnSpinLabel','btnEdit','btnOdds','btnShareMainLabel','btnHistory','btnPreset'];
+  var ids = ['heroTitle','heroSub','forLine','btnSpinLabel','btnEdit','btnOdds','btnShare','btnHistory','btnPreset'];
   var out = {};
   ids.forEach(function(id){ var el = document.getElementById(id); if (el) out[id] = el.textContent.replace(/\\s+/g,' ').trim(); });
   return {
@@ -112,16 +112,24 @@ try {
   const tagsChanged = zh.tags.join('|') !== en.tags.join('|');
   ok('stat tags changed', tagsChanged, zh.tags.join('|') + '  ->  ' + en.tags.join('|'));
 
-  // The four status chips must stay on one line in both locales; English is
-  // the wider one, so it is the one that regresses first.
+  // The four status chips must each render their whole label. They may wrap to
+  // a second line on a narrow phone; truncation is what we will not accept.
   for (const loc of ['zh', 'en']) {
     const lines = await evaluate(page, `(function(){
+      var row = document.getElementById('tagRow');
       var tags = [...document.querySelectorAll('#tagRow .tag')];
-      var tops = {};
-      tags.forEach(function(t){ tops[Math.round(t.getBoundingClientRect().top)] = 1; });
-      return Object.keys(tops).length;
+      var rowRect = row.getBoundingClientRect();
+      var clipped = tags.filter(function(t){ return t.scrollWidth > t.clientWidth + 1; })
+                        .map(function(t){ return t.textContent.trim(); });
+      var spilled = tags.filter(function(t){
+        var r = t.getBoundingClientRect();
+        return r.right > rowRect.right + 1 || r.left < rowRect.left - 1;
+      }).map(function(t){ return t.textContent.trim(); });
+      return { count: tags.length, clipped: clipped, spilled: spilled };
     })()`);
-    ok('tags fit one line (' + loc + ')', lines === 1, lines + ' line(s)');
+    ok('every stat tag shows its whole text (' + loc + ')',
+       lines.count === 4 && lines.clipped.length === 0 && lines.spilled.length === 0,
+       JSON.stringify(lines));
   }
 
   // ---------- the user's prize data must never be translated
