@@ -28,8 +28,8 @@
         none: { line: '為你而抽 💫', title: '今晚抽到<br>咩好嘢？', sub: '撳下面個掣，命運開始轉（大概）' }
       },
       ribbon: [
-        '🎁 今日份隨機寵愛 · {who} 🎁',
-        '✨ 抽到咩都要笑 · 唔准退貨 ✨',
+        '🎁 今日份隨機寵愛 — {who} 🎁',
+        '✨ 抽到咩都要笑 — 唔准退貨 ✨',
         '💌 呢台機只會中獎 💌',
         '🌈 概率係假嘅，愛係真嘅 🌈'
       ],
@@ -278,8 +278,8 @@
         none: { line: 'DRAWN WITH LOVE 💫', title: 'What will you<br>draw tonight?', sub: 'Tap the button and let fate spin (probably)' }
       },
       ribbon: [
-        '🎁 Today’s random affection · {who} 🎁',
-        '✨ Smile at whatever you get · no refunds ✨',
+        '🎁 Today’s random affection — {who} 🎁',
+        '✨ Smile at whatever you get — no refunds ✨',
         '💌 This machine only pays out 💌',
         '🌈 The odds are fake, the love is real 🌈'
       ],
