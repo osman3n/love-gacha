@@ -8,7 +8,12 @@ await sleep(2200);
 // earlier run in this reused Chrome profile.
 await page.send('Runtime.evaluate', { expression: 'try { localStorage.clear(); } catch (e) {}' });
 await page.send('Page.navigate', { url: 'https://osman3n.github.io/love-gacha/' });
-await sleep(2600);
+// Wait for the app bundle instead of guessing at a sleep.
+for (let i = 0; i < 40; i++) {
+  if (await evaluate(page, 'typeof window.__loveGacha === "object"')) break;
+  await sleep(250);
+}
+await sleep(600);
 await evaluate(page, `(function(){ var c=document.querySelector('#welcomeBody .mini-card'); if(c) c.click(); })()`);
 await sleep(500);
 
