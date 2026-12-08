@@ -46,8 +46,8 @@
     { key: 'cook',      emoji: '🍳', name: '我煮一餐飯（連洗碗）',   tier: 'rare',      weight: 7 },
     { key: 'plush',     emoji: '🧸', name: '商場公仔隨便揀一隻',     tier: 'epic',      weight: 4 },
     { key: 'mystery',   emoji: '🎁', name: '神秘盲盒禮物',           tier: 'epic',      weight: 3 },
-    { key: 'promise',   emoji: '🫡', name: '「你講咩我都應承」券',   tier: 'legendary', weight: 3 },
-    { key: 'allday',    emoji: '🫶', name: '全日陪住你（手機熄機）', tier: 'mythic',    weight: 1 }
+    { key: 'allday',    emoji: '🫶', name: '全日陪住你（手機熄機）', tier: 'legendary', weight: 3 },
+    { key: 'promise',   emoji: '🫡', name: '「你講咩我都應承」券',   tier: 'mythic',    weight: 1 }
   ];
 
   var PRESET_CHAOS = [
