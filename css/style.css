@@ -1060,11 +1060,25 @@ input { user-select: text; -webkit-user-select: text; }
 @keyframes flash-out { 0% { opacity: 0.85; } 100% { opacity: 0; } }
 
 /* toast / fake notification */
-.toast {
+/* Notifications stack downward instead of landing on each other: the host is a
+   flex column and each card is positioned by that flow, not by itself. */
+#toastHost {
   position: absolute;
-  left: 50%;
-  top: calc(var(--safe-top) + var(--u) * 10);
-  transform: translate(-50%, calc(var(--u) * -140%));
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 8);
+  padding: calc(var(--safe-top) + var(--u) * 10) calc(var(--u) * 12) 0;
+  pointer-events: none;
+}
+
+.toast {
+  position: relative;
+  transform: translateY(calc(var(--u) * -140%));
   z-index: 45;
   min-width: min(92%, calc(var(--u) * 330));
   max-width: 92%;
@@ -1083,8 +1097,8 @@ input { user-select: text; -webkit-user-select: text; }
   pointer-events: none;
   text-align: left;
 }
-.toast.is-in { transform: translate(-50%, 0); opacity: 1; }
-.toast.is-out { transform: translate(-50%, calc(var(--u) * -140%)); opacity: 0; }
+.toast.is-in { transform: translateY(0); opacity: 1; }
+.toast.is-out { transform: translateY(calc(var(--u) * -140%)); opacity: 0; }
 .toast__icon {
   width: calc(var(--u) * 34);
   height: calc(var(--u) * 34);
@@ -1412,25 +1426,74 @@ input { user-select: text; -webkit-user-select: text; }
 
 /* Ribbon sits in the flow directly under the top bar so it can never
    overlap the sound / settings buttons. */
+/* A paper ticket, not a yellow bar: notched ends, a moving sheen and a thin
+   inner rule keep it reading as something you were handed. */
 .ribbon {
   position: relative;
   align-self: center;
-  margin-top: calc(var(--u) * 10);
+  margin-top: calc(var(--u) * 9);
   flex: 0 0 auto;
   transform: rotate(-1.4deg);
   z-index: 6;
-  font-family: 'Press Start 2P', ui-monospace, monospace;
-  font-size: max(10px, calc(var(--u) * 8.5));
-  padding: calc(var(--u) * 6) calc(var(--u) * 11);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* One face for both locales: Fredoka draws the Latin, PingFang draws the
+     Han. Press Start 2P has no CJK glyphs, so using it here made English and
+     Chinese look like two different products. */
+  font-family: 'Fredoka', 'PingFang HK', 'Hiragino Sans HK', 'Noto Sans HK', 'Microsoft JhengHei', 'Heiti TC', system-ui, sans-serif;
+  font-size: max(14px, calc(var(--u) * 14.5));
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding: calc(var(--u) * 5) calc(var(--u) * 14);
   border-radius: calc(var(--u) * 4);
-  background: linear-gradient(180deg, #ffe08a, #ffc93c);
+  background:
+    linear-gradient(180deg, #ffe9a4 0%, #ffd75e 44%, #ffc12e 100%);
   color: #3a2000;
-  letter-spacing: 0.5px;
-  box-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 12) rgba(0, 0, 0, 0.35);
+  box-shadow:
+    0 calc(var(--u) * 6) calc(var(--u) * 12) rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 calc(var(--u) * -2) 0 rgba(168, 86, 0, 0.16);
   animation: ribbon-wiggle 4s ease-in-out infinite;
-  max-width: min(94%, calc(var(--u) * 330));
+  max-width: min(96%, calc(var(--u) * 344));
   text-align: center;
-  line-height: 1.5;
+  line-height: 1.3;
+  /* Keeps the sheen inside the rounded ticket ends. */
+  overflow: hidden;
+}
+/* Two perforation rules instead of a mask: a mask would clip the drop shadow
+   too, which is what lifts the ticket off the dark machine. */
+.ribbon::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--u) * 3.5) calc(var(--u) * 6.5);
+  border-left: calc(var(--u) * 1.5) dashed rgba(150, 78, 0, 0.4);
+  border-right: calc(var(--u) * 1.5) dashed rgba(150, 78, 0, 0.4);
+  pointer-events: none;
+}
+/* Chinese and English now share the face stack above; this only trims the
+   Chinese a touch, because Han glyphs are visually larger than Latin at the
+   same nominal size. */
+:root[lang='zh-Hant-HK'] .ribbon {
+  font-size: max(14px, calc(var(--u) * 14));
+  letter-spacing: 0.02em;
+}
+/* The sheen slides a gradient, never the box: a translated child would add to
+   the ribbon's scroll width and read as clipped text. */
+.ribbon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(104deg, transparent 30%, rgba(255, 255, 255, 0.72) 50%, transparent 70%);
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  background-position: -200% 0;
+  animation: ribbon-sheen 5.4s ease-in-out 1.4s infinite;
+}
+@keyframes ribbon-sheen {
+  0% { background-position: -200% 0; }
+  42%, 100% { background-position: 200% 0; }
 }
 @keyframes ribbon-wiggle {
   0%, 100% { transform: rotate(-1.4deg); }
@@ -1540,6 +1603,7 @@ input { user-select: text; -webkit-user-select: text; }
 .reduce-motion .floaty,
 .reduce-motion .reveal__rays,
 .reduce-motion .ribbon,
+.reduce-motion .ribbon::after,
 .reduce-motion .dial::after {
   animation: none !important;
 }
@@ -1547,7 +1611,7 @@ input { user-select: text; -webkit-user-select: text; }
 .reduce-motion .screen--flash::after { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .machine, .dome-caps span, .aurora, .card__emoji, .card::after, .btn__shine,
-  .floaty, .reveal__rays, .ribbon, .dial::after { animation: none !important; }
+  .floaty, .reveal__rays, .ribbon, .ribbon::after, .dial::after { animation: none !important; }
 }
 
 /* ------------------------------------------------------- portrait gate -- */
@@ -1891,6 +1955,7 @@ textarea {
 .reduce-motion .history-row,
 .reduce-motion .odds-bar i,
 .reduce-motion .ribbon,
+.reduce-motion .ribbon::after,
 .reduce-motion #forLine,
 .reduce-motion .pct-badge {
   animation: none !important;
