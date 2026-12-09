@@ -1485,7 +1485,7 @@ input { user-select: text; -webkit-user-select: text; }
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(104deg, transparent 30%, rgba(255, 255, 255, 0.72) 50%, transparent 70%);
+  background: linear-gradient(104deg, transparent 38%, rgba(255, 255, 255, 0.42) 50%, transparent 62%);
   background-size: 300% 100%;
   background-repeat: no-repeat;
   background-position: -200% 0;
@@ -1493,7 +1493,7 @@ input { user-select: text; -webkit-user-select: text; }
 }
 @keyframes ribbon-sheen {
   0% { background-position: -200% 0; }
-  42%, 100% { background-position: 200% 0; }
+  38%, 100% { background-position: 200% 0; }
 }
 @keyframes ribbon-wiggle {
   0%, 100% { transform: rotate(-1.4deg); }
