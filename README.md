@@ -101,6 +101,9 @@ node tools/verify-lang.mjs    # 中英切换、无简体字、语言持久化（
 node tools/verify-prize-lang.mjs  # 预设奖品跟语言走、自己写的奖品不跟着变（12 项）
 node tools/shoot-tiers.mjs    # 五个等级的结果卡，印章不压住文字
 node tools/shoot-motion.mjs   # 抽奖各阶段与面板动画的截图
+node tools/verify-text-visible.mjs  # 所有文字不被裁切/遮挡/过小（4 种 iPhone × 2 语言，216 项）
+node tools/verify-share-repeat.mjs  # 连按分享，分享的永远是当前那张卡（26 项）
+node tools/shoot-banner.mjs after   # 顶部横幅在两种语言、三种宽度下的截图
 node tools/verify-lang-live-repaint.mjs  # 切换语言时已打开的面板会即时重绘
 node tools/verify-live-final.mjs         # 线上站点：两种语言首页 + 真实抽奖
 ```
