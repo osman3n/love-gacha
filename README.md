@@ -6,6 +6,8 @@ Pure static page: no backend, no accounts, no tracking. Everything is stored in 
 
 [English](#english) · [繁體中文](#繁體中文) · [简体中文](#简体中文)
 
+**Live site:** <https://osman3n.github.io/love-gacha/> (currently the flat skin from `main`)
+
 ---
 
 ## English
