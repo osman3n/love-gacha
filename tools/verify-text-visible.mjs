@@ -21,7 +21,7 @@ function check(name, pass, detail) {
 
 const SCAN = `(function () {
   var MIN_FONT = ${MIN_FONT};
-  var DECOR = '.confetti,.meme,.fu,.floaty,.aurora,.grain,.reveal__rays,.stamp,#fxCanvas,#memeLayer,#toastHost,.chute__ball,.dial,.dome-caps,.toy,.machine__base,.legs,.btn__shine,.screen--flash';
+  var DECOR = '.confetti,.meme,.fu,.floaty,.aurora,.grain,.reveal__rays,.stamp,#fxCanvas,#memeLayer,#toastHost,.chute__ball,.dial,.dome-caps,.m3d-orbit,.scene3d,.toy,.machine__base,.legs,.btn__shine,.screen--flash';
   var openSheet = document.querySelector('.sheet.is-open');
   var reveal = document.getElementById('reveal');
   var scope;
@@ -210,15 +210,16 @@ for (const size of SIZES) {
       await evaluate(page, `window.__loveGacha.openSheet('${sheet}')`);
       await sleep(430);
       // let the slide-in finish so nothing is measured mid-transition
-      for (let g = 0; g < 12; g++) {
+      for (let g = 0; g < 30; g++) {
         const settled = await evaluate(page, `(function(){
           var p = document.querySelector('.sheet.is-open .sheet__panel');
-          if (!p) return true;
+          if (!p) return false;
           var t = getComputedStyle(p).transform;
-          return !t || t === 'none' || /matrix\(1, 0, 0, 1, 0, 0\)/.test(t);
+          var still = !t || t === 'none' || /matrix\(1, 0, 0, 1, 0, 0\)/.test(t);
+          return still && p.getBoundingClientRect().top < window.innerHeight;
         })()`);
         if (settled) break;
-        await sleep(120);
+        await sleep(150);
       }
       scan = await evaluate(page, SCAN);
       check(`${size.name}/${lang}: ${sheet.replace('sheet', '').toLowerCase()} copy readable (${scan.items.length})`, bad(scan.items).length === 0, bad(scan.items).slice(0, 3));

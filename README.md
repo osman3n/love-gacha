@@ -34,6 +34,16 @@
 - 设置里可以关掉音效/BGM，也可以打开「减少动画」——晕眩或者低电量的时候用。
 - 系统开了「减弱动态效果」时会自动跟进。
 
+## 3D 版本（`3d-version` 分支）
+
+在原来的粉紫霓虹皮肤之上加了一层真正的透视舞台，不改玩法、不改文案、不加依赖：
+
+- 扭蛋机放进 `perspective` 舞台，整台机子会跟着手指倾斜（`--m-rx` / `--m-ry`），停手后回正。
+- 蛋壳里的奖品球沿球面轨道绕圈，旋转时轨道加速。
+- 地面换成带透视的霓虹网格，缓缓向前流动。
+- 结果卡有 3D 入场（`card-in-3d`）和跟着手指的轻微倾斜（`--card-rx` / `--card-ry`）。
+- 所有新动效都接进了「减少动画」开关与 `prefers-reduced-motion`。
+
 ## 只给手机
 
 这是竖屏的街机柜设计，在 iPhone 上按 390px 宽为基准等比缩放，从 320×693 到 Pro Max（932 高）都验过没有溢出，连灵动岛的安全区也算进去了。横过来会显示「把手机竖过来」。桌面上也能打开，但体验是为手机做的。
@@ -81,6 +91,8 @@ npx serve .
 ```
 index.html            页面骨架：抽奖屏、结果卡、六个底部面板
 css/style.css         全部皮肤。尺寸统一走 --u（按屏宽缩放）
+css/3d.css            3D 皮肤：透视舞台、霓虹网格地面、旋转球壳、立体按钮与卡片倾斜（在 style.css 之后加载）
+js/scene3d.js         3D 指针驱动：把指针位置写进 --m-rx/--m-ry/--card-rx/--card-ry，rAF 合并更新，减少动效时归零
 js/model.js           纯逻辑：概率归一、加权抽取、分享编解码、文案清洗、预设奖品
 js/audio.js           Web Audio 合成音效 + BGM 循环
 js/fx.js              彩带、粒子、meme 字卡、假通知、震动
@@ -102,6 +114,8 @@ node tools/verify-prize-lang.mjs  # 预设奖品跟语言走、自己写的奖�
 node tools/shoot-tiers.mjs    # 五个等级的结果卡，印章不压住文字
 node tools/shoot-motion.mjs   # 抽奖各阶段与面板动画的截图
 node tools/verify-text-visible.mjs  # 所有文字不被裁切/遮挡/过小（4 种 iPhone × 2 语言，216 项）
+node tools/verify-3d.mjs      # 3D 皮肤：matrix3d 与球壳、指针倾斜、旋转动画、卡片 3D 入场、减少动效（92 项）
+node tools/shoot-3d.mjs       # 3D 首页 / 倾斜 / 旋转 / 结果卡截图
 node tools/verify-share-repeat.mjs  # 连按分享，分享的永远是当前那张卡（26 项）
 node tools/shoot-banner.mjs after   # 顶部横幅在两种语言、三种宽度下的截图
 node tools/verify-lang-live-repaint.mjs  # 切换语言时已打开的面板会即时重绘

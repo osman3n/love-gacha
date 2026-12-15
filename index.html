@@ -21,6 +21,7 @@
 <link rel="preload" href="assets/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
 <title>Love Gacha · 情侶扭蛋機</title>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/3d.css">
 </head>
 <body>
 <div id="app">
@@ -42,9 +43,20 @@
 
   <!-- ============================================================ PLAY -->
   <section class="screen is-active" id="screenPlay" aria-label="Love Gacha">
+    <div class="scene3d" aria-hidden="true">
+      <div class="scene3d__glow"></div>
+      <div class="scene3d__halo"></div>
+      <div class="scene3d__floor"></div>
+      <div class="scene3d__beam scene3d__beam--a"></div>
+      <div class="scene3d__beam scene3d__beam--b"></div>
+      <span class="scene3d__dust scene3d__dust--a"></span>
+      <span class="scene3d__dust scene3d__dust--b"></span>
+      <span class="scene3d__dust scene3d__dust--c"></span>
+      <span class="scene3d__dust scene3d__dust--d"></span>
+    </div>
     <div class="topbar">
       <div class="topbar__brand">
-        <div class="topbar__title">Love Gacha</div>
+        <div class="topbar__title">Love Gacha<span class="topbar__badge" aria-hidden="true">3D</span></div>
         <div class="topbar__sub" id="forLine">DRAWN WITH LOVE 💫</div>
       </div>
       <div class="topbar__spacer"></div>
@@ -64,21 +76,31 @@
       <h1 class="hero-title" id="heroTitle">今晚抽到<br>咩好嘢？</h1>
 
       <div class="machine" id="machine">
-        <div class="dome">
-          <div class="dome-glow"></div>
-          <div class="dome-caps" id="domeCaps" aria-hidden="true"></div>
-        </div>
-        <div class="body-slot">
-          <div class="slot-hole">
-            <div class="slot-hole__text" id="slotText">PRESS START</div>
+        <div class="machine__tilt">
+          <div class="dome">
+            <div class="m3d-orbit" aria-hidden="true">
+              <span style="--i:0">💖</span>
+              <span style="--i:1">✨</span>
+              <span style="--i:2">💫</span>
+              <span style="--i:3">💗</span>
+              <span style="--i:4">⭐</span>
+              <span style="--i:5">💖</span>
+            </div>
+            <div class="dome-glow"></div>
+            <div class="dome-caps" id="domeCaps" aria-hidden="true"></div>
           </div>
-          <div class="dial" id="dial" aria-hidden="true">🎰</div>
+          <div class="body-slot">
+            <div class="slot-hole">
+              <div class="slot-hole__text" id="slotText">PRESS START</div>
+            </div>
+            <div class="dial" id="dial" aria-hidden="true">🎰</div>
+          </div>
+          <div class="chute">
+            <div class="chute__ball" id="chuteBall">💝</div>
+          </div>
+          <div class="legs"><i></i><i></i></div>
+          <div class="machine__base"></div>
         </div>
-        <div class="chute">
-          <div class="chute__ball" id="chuteBall">💝</div>
-        </div>
-        <div class="legs"><i></i><i></i></div>
-        <div class="machine__base"></div>
       </div>
 
       <p class="hero-sub" id="heroSub">撳下面個掣，命運開始轉（大概）</p>
@@ -94,11 +116,8 @@
         <button class="btn btn--ghost" id="btnEdit">✏️ 獎品設定</button>
         <button class="btn btn--ghost" id="btnOdds">📊 機會率一覽</button>
       </div>
-      <button class="btn btn--gold" id="btnShareMain">
-        <span class="btn__shine" aria-hidden="true"></span>
-        <span id="btnShareMainLabel">🔗 分享俾對方</span>
-      </button>
       <div class="quickbar">
+        <button id="btnShare">🔗 分享俾對方</button>
         <button id="btnHistory">🕘 抽獎紀錄</button>
         <button id="btnPreset">🎲 換一套</button>
       </div>
@@ -259,6 +278,7 @@
 <script src="js/model.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/fx.js"></script>
+<script src="js/scene3d.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

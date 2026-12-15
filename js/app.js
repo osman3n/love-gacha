@@ -137,10 +137,11 @@
 
   function renderStatic() {
     // Everything that lives in index.html and is not rebuilt by another render.
-    $('btnSpinLabel').textContent = busy ? t('spin.spinning') : (currentSpinLabel || t('spin.start'));
+    // Hold the key, not the translated words, so a language switch repaints it.
+    $('btnSpinLabel').textContent = busy ? t('spin.spinning') : t(currentSpinLabel || 'spin.start');
     $('btnEdit').textContent = t('dock.edit');
     $('btnOdds').textContent = t('dock.odds');
-    $('btnShareMainLabel').textContent = t('dock.shareMain');
+    $('btnShare').textContent = t('dock.share');
     $('btnHistory').textContent = t('dock.history');
     $('btnPreset').textContent = t('dock.preset');
     $('btnSharePrizeLabel').textContent = t('reveal.share');
@@ -269,6 +270,25 @@
 
   var currentPrize = null;
 
+  // The slam sticker floats over the card's top edge. Its distance to the tier
+  // chip depends on how many lines the prize name takes (more in English), so
+  // measure the real layout instead of trusting a fixed percentage.
+  function placeStamp() {
+    var stamp = $('stamp');
+    var chip = document.querySelector('#card .card__tier');
+    if (!stamp || !chip) return;
+    var chipTop = chip.getBoundingClientRect().top;
+    var w = stamp.offsetWidth || 0;
+    var h = stamp.offsetHeight || 0;
+    var rad = 12 * Math.PI / 180;
+    // bounding box height of the rotated sticker
+    var bboxH = w * Math.sin(rad) + h * Math.cos(rad);
+    var gap = Math.max(10, Math.round((window.innerHeight || 840) * 0.016));
+    var center = chipTop - bboxH / 2 - gap;
+    center = Math.max(center, bboxH / 2 + 8); // never slide off the top edge
+    stamp.style.top = Math.round(center) + 'px';
+  }
+
   function showReveal(result) {
     var prize = result.prize;
     currentPrize = { prize: prize, chance: result.chance };
@@ -291,14 +311,17 @@
     $('cardQuip').textContent = I.quip(tier.id);
 
     reveal.classList.add('is-open');
-    card.classList.remove('reveal__card-anim');
-    void card.offsetWidth;
-    card.classList.add('reveal__card-anim');
 
     var stamp = $('stamp');
     stamp.textContent = I.sticker(tier.id);
     stamp.style.background = 'linear-gradient(135deg,' + tier.accent + ',' + tier.accent2 + ')';
     stamp.style.color = tier.ink;
+
+    card.classList.remove('reveal__card-anim');
+    placeStamp(); // measured without the entrance transform on the card
+    void card.offsetWidth;
+    card.classList.add('reveal__card-anim');
+
     stamp.classList.remove('is-in');
     stamp.style.visibility = 'visible';
     if (!isReduced()) {
@@ -411,9 +434,9 @@
       slot.textContent = pick.prize.emoji;
       showReveal(pick);
       busy = false;
-      currentSpinLabel = t('spin.again');
+      currentSpinLabel = 'spin.again';
       $('btnSpin').disabled = false;
-      $('btnSpinLabel').textContent = currentSpinLabel;
+      $('btnSpinLabel').textContent = t(currentSpinLabel);
     }
 
     if (reduced) {
@@ -1199,7 +1222,7 @@
     });
     $('btnOdds').addEventListener('click', function () { openSheet('sheetOdds', { render: renderOdds }); });
     $('btnHistory').addEventListener('click', function () { openSheet('sheetHistory', { render: renderHistory }); });
-    $('btnShareMain').addEventListener('click', function () { openSheet('sheetShare', { render: renderShare }); });
+    $('btnShare').addEventListener('click', function () { openSheet('sheetShare', { render: renderShare }); });
     $('btnSettings').addEventListener('click', function () { openSheet('sheetSettings', { render: renderSettings }); });
     $('btnShareNative').addEventListener('click', nativeShare);
 
@@ -1315,11 +1338,21 @@
   // metrics and ends up a few pixels too tall.
   function refitWhenSettled() {
     fitUnit();
+    if ($('reveal').classList.contains('is-open')) placeStamp();
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function () { fitUnit(); });
+      document.fonts.ready.then(function () {
+        fitUnit();
+        if ($('reveal').classList.contains('is-open')) placeStamp();
+      });
     }
-    requestAnimationFrame(function () { fitUnit(); });
-    setTimeout(fitUnit, 260);
+    requestAnimationFrame(function () {
+      fitUnit();
+      if ($('reveal').classList.contains('is-open')) placeStamp();
+    });
+    setTimeout(function () {
+      fitUnit();
+      if ($('reveal').classList.contains('is-open')) placeStamp();
+    }, 260);
   }
 
   function renderAll() {

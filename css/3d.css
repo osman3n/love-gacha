@@ -1,0 +1,506 @@
+/* =====================================================================
+   LOVE GACHA 3D — the depth layer
+   Loaded after style.css on the 3d-version branch. Everything here is
+   additive: layout, hit areas and text floors stay owned by style.css,
+   this file turns the flat arcade into a neon-lit 3D toy:
+     · a perspective floor grid and drifting light beams behind the play
+       screen
+     · a cabinet that extrudes downwards, glass capsule dome whose balls
+       are glossy spheres, and a paused 3D orbit of sparkles
+     · chunky extruded keycaps that physically press down
+     · the prize card flips in from depth and tips toward the pointer
+   Motion is disabled (or reduced to the resting pose) under
+   .reduce-motion and prefers-reduced-motion.
+   ===================================================================== */
+
+:root {
+  --d3-bg-top: #3d1263;
+  --d3-bg-mid: #1b0837;
+  --d3-bg-bot: #080212;
+  --d3-line: rgba(255, 130, 220, 0.28);
+  --d3-cyan: #6ef2ff;
+  --px: 0;
+  --py: 0;
+}
+
+/* ------------------------------------------------------------ play scene */
+
+#screenPlay {
+  background:
+    radial-gradient(130% 92% at 50% -4%, var(--d3-bg-top) 0%, var(--d3-bg-mid) 44%, var(--d3-bg-bot) 100%);
+}
+
+.scene3d {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.scene3d__glow {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 138%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) translate3d(calc(var(--px) * 14px), calc(var(--py) * 10px), 0);
+  background: radial-gradient(circle, rgba(255, 79, 163, 0.34) 0%, rgba(123, 45, 220, 0.22) 34%, transparent 62%);
+  filter: blur(calc(var(--u) * 6));
+}
+.scene3d__halo {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 108%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotateX(66deg) translate3d(calc(var(--px) * 10px), 0, 0);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 140, 225, 0.16) 0%, transparent 56%);
+  box-shadow:
+    0 0 0 calc(var(--u) * 1) rgba(255, 170, 235, 0.22),
+    0 0 0 calc(var(--u) * 22) rgba(255, 79, 163, 0.06),
+    0 0 0 calc(var(--u) * 46) rgba(255, 79, 163, 0.04);
+}
+.scene3d__floor {
+  position: absolute;
+  left: -70%;
+  right: -70%;
+  bottom: -2%;
+  height: 56%;
+  transform-origin: 50% 100%;
+  transform: perspective(420px) rotateX(74deg);
+  background-image:
+    linear-gradient(to right, var(--d3-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--d3-line) 1px, transparent 1px);
+  background-size: calc(var(--u) * 46) calc(var(--u) * 46);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.5) 46%, transparent 92%);
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.5) 46%, transparent 92%);
+  animation: d3-grid-run 3.4s linear infinite;
+}
+@keyframes d3-grid-run {
+  to { background-position: 0 calc(var(--u) * 46); }
+}
+.scene3d__beam {
+  position: absolute;
+  top: -18%;
+  width: 56%;
+  height: 86%;
+  transform-origin: 50% 0;
+  filter: blur(calc(var(--u) * 14));
+  pointer-events: none;
+}
+.scene3d__beam--a {
+  left: -12%;
+  background: linear-gradient(180deg, rgba(110, 242, 255, 0.17), transparent 72%);
+  transform: rotate(24deg);
+  animation: d3-beam-a 7s ease-in-out infinite;
+}
+.scene3d__beam--b {
+  right: -12%;
+  background: linear-gradient(180deg, rgba(255, 120, 220, 0.2), transparent 72%);
+  transform: rotate(-24deg);
+  animation: d3-beam-b 8.5s ease-in-out infinite;
+}
+@keyframes d3-beam-a { 50% { opacity: 0.45; transform: rotate(27deg); } }
+@keyframes d3-beam-b { 50% { opacity: 0.5; transform: rotate(-20deg); } }
+.scene3d__dust {
+  position: absolute;
+  width: calc(var(--u) * 5);
+  height: calc(var(--u) * 5);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, rgba(255, 150, 225, 0.6) 45%, transparent 70%);
+  box-shadow: 0 0 calc(var(--u) * 6) rgba(255, 170, 235, 0.8);
+  opacity: 0.7;
+  animation: d3-dust-drift 6s ease-in-out infinite;
+}
+.scene3d__dust--a { left: 14%; top: 24%; animation-delay: -1s; }
+.scene3d__dust--b { left: 82%; top: 32%; animation-delay: -3.3s; width: calc(var(--u) * 3.5); height: calc(var(--u) * 3.5); }
+.scene3d__dust--c { left: 22%; top: 62%; animation-delay: -4.8s; width: calc(var(--u) * 3); height: calc(var(--u) * 3); }
+.scene3d__dust--d { left: 74%; top: 70%; animation-delay: -2.2s; }
+@keyframes d3-dust-drift {
+  0%, 100% { transform: translate3d(calc(var(--px) * 18px), calc(var(--py) * 12px), 0) scale(0.85); opacity: 0.35; }
+  50% { transform: translate3d(calc(var(--px) * 18px) , calc(var(--py) * 12px - 14px), 0) scale(1.15); opacity: 0.8; }
+}
+
+/* Keep the interface above the scene without changing its flow. */
+#screenPlay > .topbar,
+#screenPlay > .ribbon,
+#screenPlay > .stage,
+#screenPlay > .dock { position: relative; z-index: 3; }
+
+/* ----------------------------------------------------------------- topbar */
+
+.topbar__title {
+  filter: drop-shadow(0 1px 0 #ff9ad5) drop-shadow(0 calc(var(--u) * 4) calc(var(--u) * 9) rgba(0, 0, 0, 0.55));
+}
+.topbar__badge {
+  display: inline-block;
+  margin-left: calc(var(--u) * 6);
+  padding: calc(var(--u) * 1.5) calc(var(--u) * 5);
+  border-radius: calc(var(--u) * 6);
+  font-family: 'Press Start 2P', ui-monospace, monospace;
+  font-size: max(9px, calc(var(--u) * 8));
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: #2a0a1a;
+  -webkit-text-fill-color: #2a0a1a;
+  background: linear-gradient(180deg, #fff3b0 0%, #ffc233 100%);
+  box-shadow: 0 calc(var(--u) * 2) 0 #a35d00, 0 calc(var(--u) * 4) calc(var(--u) * 7) rgba(0, 0, 0, 0.45);
+  transform: translateY(calc(var(--u) * -2)) rotate(-4deg);
+  vertical-align: middle;
+}
+
+.icon-btn {
+  background: radial-gradient(circle at 34% 26%, #fff8fc 0%, #ffd7ec 22%, #ff8ec8 58%, #a83d86 100%);
+  color: #3a0a2c;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    0 calc(var(--u) * 4) 0 #5d1450,
+    0 calc(var(--u) * 8) calc(var(--u) * 14) rgba(0, 0, 0, 0.5),
+    inset 0 calc(var(--u) * 2) calc(var(--u) * 3) rgba(255, 255, 255, 0.9),
+    inset 0 calc(var(--u) * -4) calc(var(--u) * 6) rgba(90, 10, 70, 0.45);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.2s;
+}
+.icon-btn:active {
+  transform: translateY(calc(var(--u) * 3));
+  box-shadow:
+    0 calc(var(--u) * 1) 0 #5d1450,
+    0 calc(var(--u) * 3) calc(var(--u) * 8) rgba(0, 0, 0, 0.5),
+    inset 0 calc(var(--u) * 2) calc(var(--u) * 3) rgba(255, 255, 255, 0.9),
+    inset 0 calc(var(--u) * -4) calc(var(--u) * 6) rgba(90, 10, 70, 0.45);
+}
+
+/* ----------------------------------------------------------------- ribbon */
+
+.ribbon {
+  box-shadow:
+    0 calc(var(--u) * 4) 0 #a86a00,
+    0 calc(var(--u) * 9) calc(var(--u) * 18) rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+@keyframes ribbon-wiggle {
+  0%, 100% { transform: perspective(420px) rotateX(7deg) rotate(-1.5deg); }
+  50% { transform: perspective(420px) rotateX(7deg) rotate(1.1deg); }
+}
+
+/* ------------------------------------------------------------------ stage */
+
+.stage { perspective: 1200px; }
+
+.hero-title {
+  filter:
+    drop-shadow(0 calc(var(--u) * 1.5) 0 #a12a6f)
+    drop-shadow(0 calc(var(--u) * 4) 0 #5e1243)
+    drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 12) rgba(0, 0, 0, 0.6));
+}
+.hero-sub { text-shadow: 0 1px 0 rgba(0, 0, 0, 0.65); }
+
+/* ---------------------------------------------------------------- machine */
+
+.machine__tilt {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: perspective(950px) rotateX(var(--m-rx, 4deg)) rotateY(var(--m-ry, -10deg));
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.machine__tilt > * { flex: 0 0 auto; }
+
+/* capsule dome: glossy glass + depth inside the wall */
+.dome {
+  overflow: visible;
+  background:
+    radial-gradient(90% 70% at 30% 20%, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.3) 18%, transparent 42%),
+    radial-gradient(120% 100% at 50% 112%, #ff7cc7 0%, #ff3d9a 36%, #6b0d54 100%);
+  border: calc(var(--u) * 2.5) solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    inset 0 calc(var(--u) * -22) calc(var(--u) * 34) rgba(40, 0, 35, 0.65),
+    inset 0 calc(var(--u) * 12) calc(var(--u) * 24) rgba(255, 255, 255, 0.38),
+    inset calc(var(--u) * -14) 0 calc(var(--u) * 22) rgba(70, 0, 60, 0.45),
+    0 calc(var(--u) * 10) 0 rgba(86, 16, 70, 0.6),
+    0 calc(var(--u) * 20) calc(var(--u) * 30) rgba(0, 0, 0, 0.45),
+    0 0 calc(var(--u) * 46) rgba(255, 79, 163, 0.45);
+}
+.dome::before {
+  content: '';
+  position: absolute;
+  left: 9%;
+  top: -30%;
+  width: 24%;
+  height: 170%;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  transform: rotate(22deg);
+  filter: blur(calc(var(--u) * 2));
+  pointer-events: none;
+}
+/* every prize is now a glossy sphere instead of a bare emoji */
+.dome-caps {
+  gap: calc(var(--u) * 5) calc(var(--u) * 4);
+  padding: calc(var(--u) * 14) calc(var(--u) * 16) calc(var(--u) * 13);
+}
+.dome-caps span {
+  width: calc(var(--u) * 31);
+  height: calc(var(--u) * 31);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: calc(var(--u) * 19);
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0.55) 16%, rgba(255, 180, 230, 0.5) 34%, rgba(255, 79, 163, 0.42) 64%, rgba(96, 10, 70, 0.55) 100%);
+  box-shadow:
+    inset 0 calc(var(--u) * -2) calc(var(--u) * 4) rgba(60, 0, 45, 0.55),
+    inset 0 calc(var(--u) * 2) calc(var(--u) * 2) rgba(255, 255, 255, 0.7),
+    0 calc(var(--u) * 2) calc(var(--u) * 4) rgba(0, 0, 0, 0.45),
+    0 0 calc(var(--u) * 8) rgba(255, 170, 230, 0.35);
+}
+.dome-caps span:nth-child(3n) { font-size: calc(var(--u) * 21); }
+.dome-caps span:nth-child(3n + 1) { font-size: calc(var(--u) * 16); }
+
+/* the orbit ring lives inside the dome, centred on it */
+.m3d-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  z-index: 4;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  animation: m3d-orbit-spin 15s linear infinite;
+}
+.m3d-orbit span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 30);
+  height: calc(var(--u) * 30);
+  margin: calc(var(--u) * -15);
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--u) * 20);
+  line-height: 1;
+  transform: rotateY(calc(var(--i) * 60deg)) translateZ(min(40vw, calc(var(--u) * 168)));
+  backface-visibility: hidden;
+  filter: drop-shadow(0 0 calc(var(--u) * 6) rgba(255, 120, 220, 0.85));
+  opacity: 0.9;
+}
+@keyframes m3d-orbit-spin {
+  from { transform: perspective(700px) rotateX(10deg) rotateY(0deg); }
+  to { transform: perspective(700px) rotateX(10deg) rotateY(360deg); }
+}
+.machine.is-spinning .m3d-orbit { animation-duration: 1.8s; }
+
+/* cabinet body: three visible slabs of thickness below the face */
+.body-slot {
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  background: linear-gradient(180deg, #fff6fc 0%, #ffd9ec 34%, #ff9fcb 68%, #e4569f 100%);
+  box-shadow:
+    inset 0 calc(var(--u) * 3) 0 rgba(255, 255, 255, 0.8),
+    inset 0 calc(var(--u) * -7) calc(var(--u) * 12) rgba(140, 20, 90, 0.4),
+    0 calc(var(--u) * 5) 0 #b02a7c,
+    0 calc(var(--u) * 10) 0 #7c1a57,
+    0 calc(var(--u) * 15) 0 #56103c,
+    0 calc(var(--u) * 26) calc(var(--u) * 26) rgba(0, 0, 0, 0.5);
+}
+.slot-hole {
+  background: linear-gradient(180deg, #240626 0%, #0d0217 100%);
+  border: calc(var(--u) * 2) solid rgba(255, 130, 220, 0.45);
+  box-shadow:
+    inset 0 calc(var(--u) * 6) calc(var(--u) * 14) rgba(0, 0, 0, 0.85),
+    inset 0 0 calc(var(--u) * 18) rgba(255, 79, 163, 0.35),
+    0 0 calc(var(--u) * 12) rgba(255, 79, 163, 0.35);
+}
+.slot-hole__text { text-shadow: 0 0 calc(var(--u) * 8) rgba(255, 79, 163, 0.9); }
+
+.dial {
+  background: radial-gradient(circle at 34% 26%, #ffffff 0%, #ffe0f1 18%, #ff8ac4 55%, #c23c8f 100%);
+  border: calc(var(--u) * 3) solid #fff;
+  box-shadow:
+    0 calc(var(--u) * 5) 0 #8c2b6e,
+    0 calc(var(--u) * 10) calc(var(--u) * 14) rgba(0, 0, 0, 0.45),
+    inset 0 calc(var(--u) * 4) calc(var(--u) * 6) rgba(255, 255, 255, 0.8),
+    inset 0 calc(var(--u) * -5) calc(var(--u) * 8) rgba(140, 20, 90, 0.5);
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.6);
+}
+.chute {
+  background: linear-gradient(180deg, #3c0c2c 0%, #1d0414 100%);
+  box-shadow:
+    inset 0 calc(var(--u) * 5) calc(var(--u) * 10) rgba(0, 0, 0, 0.85),
+    0 calc(var(--u) * 4) 0 #12020c,
+    0 calc(var(--u) * 8) 0 #070105;
+}
+.legs i {
+  background: linear-gradient(180deg, #ffa6d2 0%, #d24f9f 45%, #6d1d52 100%);
+  box-shadow:
+    0 calc(var(--u) * 4) 0 #3d0f2d,
+    0 calc(var(--u) * 9) calc(var(--u) * 10) rgba(0, 0, 0, 0.5),
+    inset 0 calc(var(--u) * 2) calc(var(--u) * 2) rgba(255, 255, 255, 0.6);
+}
+.machine__base {
+  bottom: calc(var(--u) * -16);
+  width: 112%;
+  height: calc(var(--u) * 22);
+  background: radial-gradient(50% 50% at 50% 50%, rgba(255, 79, 163, 0.55) 0%, rgba(120, 30, 180, 0.35) 42%, transparent 75%);
+  filter: blur(calc(var(--u) * 4));
+}
+
+/* -------------------------------------------------------------- 3D keycaps */
+
+.dock { gap: calc(var(--u) * 9); padding-top: calc(var(--u) * 5); }
+
+.btn {
+  border-radius: calc(var(--u) * 20);
+  background: linear-gradient(180deg, #ff9cd0 0%, #ff54a8 46%, #d92c88 100%);
+  box-shadow:
+    0 calc(var(--u) * 3) 0 #a11c64,
+    0 calc(var(--u) * 7) 0 #6a1044,
+    0 calc(var(--u) * 14) calc(var(--u) * 20) rgba(0, 0, 0, 0.5),
+    inset 0 calc(var(--u) * 2) 0 rgba(255, 255, 255, 0.65),
+    inset 0 calc(var(--u) * -3) calc(var(--u) * 6) rgba(120, 0, 60, 0.45);
+  text-shadow: 0 1px 0 rgba(120, 0, 60, 0.4);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.2s;
+}
+.btn:active {
+  transform: translateY(calc(var(--u) * 5));
+  box-shadow:
+    0 calc(var(--u) * 1) 0 #a11c64,
+    0 calc(var(--u) * 3) 0 #6a1044,
+    0 calc(var(--u) * 6) calc(var(--u) * 10) rgba(0, 0, 0, 0.45),
+    inset 0 calc(var(--u) * 2) 0 rgba(255, 255, 255, 0.55);
+}
+.btn--ghost {
+  --btn-bg: linear-gradient(180deg, rgba(112, 48, 190, 0.85) 0%, rgba(48, 18, 96, 0.94) 100%);
+  background: var(--btn-bg);
+  color: #f4e6ff;
+  box-shadow:
+    0 calc(var(--u) * 3) 0 rgba(24, 8, 50, 0.95),
+    0 calc(var(--u) * 7) 0 rgba(10, 3, 24, 0.95),
+    0 calc(var(--u) * 14) calc(var(--u) * 18) rgba(0, 0, 0, 0.45),
+    inset 0 calc(var(--u) * 2) 0 rgba(255, 255, 255, 0.3),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  text-shadow: none;
+}
+.btn--ghost:active {
+  box-shadow:
+    0 calc(var(--u) * 1) 0 rgba(24, 8, 50, 0.95),
+    0 calc(var(--u) * 3) 0 rgba(10, 3, 24, 0.95),
+    0 calc(var(--u) * 6) calc(var(--u) * 10) rgba(0, 0, 0, 0.45),
+    inset 0 calc(var(--u) * 2) 0 rgba(255, 255, 255, 0.25);
+}
+.btn--gold {
+  background: linear-gradient(180deg, #ffe9a0 0%, #ffc83d 45%, #e09b00 100%);
+  color: #3a1c00;
+  box-shadow:
+    0 calc(var(--u) * 3) 0 #a86a00,
+    0 calc(var(--u) * 7) 0 #6d4200,
+    0 calc(var(--u) * 14) calc(var(--u) * 20) rgba(0, 0, 0, 0.5),
+    inset 0 calc(var(--u) * 2) 0 rgba(255, 255, 255, 0.8),
+    inset 0 calc(var(--u) * -3) calc(var(--u) * 6) rgba(150, 80, 0, 0.4);
+  text-shadow: none;
+}
+.btn--gold:active {
+  box-shadow:
+    0 calc(var(--u) * 1) 0 #a86a00,
+    0 calc(var(--u) * 3) 0 #6d4200,
+    0 calc(var(--u) * 6) calc(var(--u) * 10) rgba(0, 0, 0, 0.45),
+    inset 0 calc(var(--u) * 2) 0 rgba(255, 255, 255, 0.7);
+}
+.btn--pulse { animation: btn-pulse-3d 2.6s ease-in-out infinite; }
+.btn--pulse:active { animation: none; }
+@keyframes btn-pulse-3d {
+  0%, 100% { transform: translateY(0); filter: brightness(1); }
+  50% { transform: translateY(calc(var(--u) * -2)); filter: brightness(1.09); }
+}
+
+.quickbar button {
+  color: #d9c2ff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+}
+.quickbar button:active { transform: translateY(1px) scale(0.96); }
+
+.tag {
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* ---------------------------------------------------------- 3D prize card */
+
+.reveal {
+  perspective: 1200px;
+  background:
+    radial-gradient(120% 70% at 50% 8%, rgba(120, 40, 200, 0.55), transparent 60%),
+    radial-gradient(100% 90% at 50% 100%, rgba(255, 79, 163, 0.22), transparent 60%),
+    linear-gradient(180deg, #0d0420 0%, #1b0735 60%, #07030f 100%);
+}
+.reveal__card-anim {
+  animation: card-in-3d 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes card-in-3d {
+  0% {
+    opacity: 0;
+    transform: perspective(1000px) rotateY(-46deg) rotateX(16deg) translateZ(-100px) scale(0.78);
+  }
+  55% { opacity: 1; }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) rotateY(var(--card-ry, 0deg)) rotateX(var(--card-rx, 2deg));
+  }
+}
+.card {
+  box-shadow:
+    0 calc(var(--u) * 26) calc(var(--u) * 50) rgba(0, 0, 0, 0.6),
+    0 calc(var(--u) * 10) 0 rgba(0, 0, 0, 0.35),
+    0 0 calc(var(--u) * 70) color-mix(in srgb, var(--tier-accent) 65%, transparent),
+    inset 0 calc(var(--u) * 3) 0 rgba(255, 255, 255, 0.6);
+}
+.card__emoji {
+  filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 14) rgba(0, 0, 0, 0.34));
+}
+
+/* -------------------------------------------------------------- 3D sheets */
+
+.sheet__scrim {
+  background: radial-gradient(100% 60% at 50% 100%, rgba(90, 20, 120, 0.55), rgba(6, 2, 14, 0.82));
+}
+.sheet__panel {
+  background: linear-gradient(180deg, #2d1348 0%, #170a2a 55%, #0d0518 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 calc(var(--u) * -22) calc(var(--u) * 60) rgba(0, 0, 0, 0.7),
+    0 calc(var(--u) * -2) 0 rgba(255, 255, 255, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* ------------------------------------------------------------- calm mode */
+
+.reduce-motion .scene3d__floor,
+.reduce-motion .scene3d__beam,
+.reduce-motion .scene3d__dust,
+.reduce-motion .m3d-orbit {
+  animation: none !important;
+}
+.reduce-motion .reveal__card-anim {
+  animation: none !important;
+  transform: none !important;
+}
+.reduce-motion .machine__tilt {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene3d__floor,
+  .scene3d__beam,
+  .scene3d__dust,
+  .m3d-orbit { animation: none !important; }
+  .reveal__card-anim { animation: none !important; transform: none !important; }
+}
+
+/* Short phones: the tilted card brings its top edge up, so the slam sticker
+   sits a little higher and never lands on the tier chip under LEGENDARY!. */
+@media (max-height: 730px) {
+  .stamp { top: 15%; }
+}
