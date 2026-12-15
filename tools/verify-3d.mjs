@@ -1,139 +1,139 @@
-/* Verifies the 3D skin: depth layers, pointer tilt, 3D card, motion + i18n. */
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-process.env.PORT = process.env.PORT || '8942';
+/* Verifies the real WebGL cabinet: paints, animates, reacts to the spin,
+   fits every phone column, respects reduced motion and degrades to DOM. */
+process.env.PORT = process.env.PORT || '8932';
 const { serve, launchChrome, CDP, openPage, evaluate, screenshot, closeChrome, sleep } = await import('./harness.mjs');
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const OUT = path.join(HERE, '..', '.tmp', 'shots');
 
 const { server, url } = await serve();
-const { proc, wsUrl } = await launchChrome(9389);
+const { proc, wsUrl } = await launchChrome(9393);
 const cdp = await CDP.connect(wsUrl);
 
-let pass = 0;
-let fail = 0;
+let pass = 0, fail = 0;
 function check(name, ok, detail) {
   if (ok) { pass++; console.log('  ok   ' + name); }
-  else { fail++; console.log('  FAIL ' + name + (detail ? ' — ' + detail : '')); }
+  else { fail++; console.log('  FAIL ' + name + (detail !== undefined ? ' — ' + JSON.stringify(detail) : '')); }
 }
-
-async function waitFor(page, expr, tries) {
-  for (let i = 0; i < (tries || 40); i++) {
-    if (await evaluate(page, expr)) return true;
-    await sleep(250);
+async function waitFor(page, expr, tries = 80, ms = 150) {
+  for (let i = 0; i < tries; i++) {
+    try { if (await evaluate(page, expr)) return true; } catch (e) { /* keep polling */ }
+    await sleep(ms);
   }
   return false;
 }
+const THUMB = `window.LoveGachaScene.snapshot()`;
+const thumb = (page) => evaluate(page, THUMB);
 
-const boot = async (page, lang) => {
-  await waitFor(page, 'typeof window.__loveGacha === "object"');
-  await evaluate(page, 'localStorage.clear()');
-  await page.send('Page.reload', { ignoreCache: true });
+try {
+  /* ---------------------------------------------------------------- main page */
+  const page = await openPage(cdp, url + '/index.html', { width: 430, height: 932, scale: 2 });
+  check('app boots', await waitFor(page, 'typeof window.__loveGacha === "object" && typeof window.LoveGachaScene === "object"'));
+  await evaluate(page, `(function(){ window.__loveGacha.closeSheet(); window.__loveGacha.setLang('zh'); return true; })()`);
+  await sleep(1200);
+
+  const base = JSON.parse(await evaluate(page, `JSON.stringify({
+    kind: window.LoveGachaScene.kind,
+    active: window.LoveGachaScene.active,
+    fallbackClass: document.body.classList.contains('no-webgl'),
+    cw: document.getElementById('scene3d').width,
+    ch: document.getElementById('scene3d').height,
+    bw: document.getElementById('scene3d').getBoundingClientRect().width,
+    bh: document.getElementById('scene3d').getBoundingClientRect().height,
+    visible: getComputedStyle(document.getElementById('scene3d')).display
+  })`));
+  check('a WebGL scene is running', base.kind === 'webgl' && base.active === true && base.fallbackClass === false, base);
+  check('the canvas has a real backing store', base.cw >= 400 && base.ch >= 400, base);
+  check('the canvas follows the CSS box', Math.abs(base.cw - base.bw * 2) <= 4 && Math.abs(base.ch - base.bh * 2) <= 4, base);
+
+  const f1 = await thumb(page);
+  await sleep(600);
+  const f2 = await thumb(page);
+  check('the canvas is actually painted', f1.opaque > 200 && f1.sum > 10000 && !f1.err, f1);
+  check('the idle scene is alive (frames change)', f1.hash !== f2.hash, { a: f1.hash, b: f2.hash });
+
+  /* spin choreography: charged → spinning → reveal */
+  await evaluate(page, `window.__loveGacha.spin()`);
+  await sleep(420);
+  const charged = await evaluate(page, `JSON.stringify({ charged: document.getElementById('machine').classList.contains('is-charged'), spinning: document.getElementById('machine').classList.contains('is-spinning') })`);
+  check('charging adds is-charged to the cabinet', JSON.parse(charged).charged === true, charged);
+  const f3 = await thumb(page);
   await sleep(1000);
-  await waitFor(page, 'typeof window.__loveGacha === "object"');
-  await sleep(500);
-  await evaluate(page, 'window.__loveGacha.closeSheet()');
-  await evaluate(page, 'window.__loveGacha.setLang(' + JSON.stringify(lang) + ')');
-  await sleep(500);
-  await evaluate(page, 'window.__loveGacha.closeSheet()');
-  await sleep(400);
-};
+  const spinning = await evaluate(page, `JSON.stringify({ charged: document.getElementById('machine').classList.contains('is-charged'), spinning: document.getElementById('machine').classList.contains('is-spinning') })`);
+  check('the cabinet switches to is-spinning', JSON.parse(spinning).spinning === true && JSON.parse(spinning).charged === false, spinning);
+  const f4 = await thumb(page);
+  const f5 = await thumb(page);
+  check('the scene keeps moving while spinning', f4.hash !== f5.hash && f4.opaque > 200, { f4: f4.hash, f5: f5.hash, o: f4.opaque });
+  check('the spin frame differs from idle', f4.hash !== f1.hash, { idle: f1.hash, spin: f4.hash });
 
-for (const [name, width, height] of [['pro', 393, 852], ['promax', 430, 932]]) {
-  for (const lang of ['zh', 'en']) {
-    console.log('\n' + name + ' ' + width + 'x' + height + ' ' + lang);
-    const page = await openPage(cdp, url + '/index.html', { width, height, scale: 2 });
-    await boot(page, lang);
+  check('a real draw reaches the reveal', await waitFor(page, `document.getElementById('reveal').classList.contains('is-open')`, 60, 150));
+  check('no console errors during play and spin', page.errors.length === 0, page.errors.slice(0, 3));
+  await evaluate(page, `window.__loveGacha.hideReveal()`);
 
-    const css = function (sel, prop) {
-      return evaluate(page, 'getComputedStyle(document.querySelector(' + JSON.stringify(sel) + ')).' + prop);
-    };
-    const base = {
-      sheets: await evaluate(page, 'Array.prototype.map.call(document.styleSheets, function (s) { return s.href || "inline"; }).join("|")'),
-      tilt: await css('.machine__tilt', 'transform'),
-      orbit: await css('.m3d-orbit', 'transformStyle'),
-      orbitSpans: await evaluate(page, 'document.querySelectorAll(".m3d-orbit span").length'),
-      orbitAnim: await css('.m3d-orbit', 'animationName'),
-      floorAnim: await css('.scene3d__floor', 'animationName'),
-      floorTransform: await css('.scene3d__floor', 'transform'),
-      capBg: await css('.dome-caps span', 'backgroundImage'),
-      capRadius: await css('.dome-caps span', 'borderRadius'),
-      badge: await evaluate(page, '(document.querySelector(".topbar__badge") || {}).textContent || ""'),
-      overflowX: await evaluate(page, 'document.documentElement.scrollWidth - window.innerWidth'),
-      stageOver: await evaluate(page, 'document.querySelector(".stage").scrollHeight - document.querySelector(".stage").clientHeight'),
-      btnShare: await evaluate(page, '!!document.getElementById("btnShareMain")'),
-      sceneChildren: await evaluate(page, 'document.querySelector(".scene3d").children.length')
-    };
-    check('3d.css is loaded', /3d\.css/.test(base.sheets), base.sheets);
-    check('machine tilt is a 3D matrix', /matrix3d/.test(base.tilt), base.tilt);
-    check('orbit keeps its 3D children', base.orbit === 'preserve-3d' && base.orbitSpans === 6, JSON.stringify(base));
-    check('orbit and floor are animated', base.orbitAnim === 'm3d-orbit-spin' && base.floorAnim === 'd3-grid-run', base.orbitAnim + ' / ' + base.floorAnim);
-    check('grid floor is perspective-tilted', /matrix3d/.test(base.floorTransform), base.floorTransform);
-    check('dome caps are glossy spheres', base.capBg !== 'none' && /50%|50px/.test(base.capRadius), base.capRadius);
-    check('3D badge is on the title', base.badge.trim() === '3D');
-    check('scene depth layers exist', base.sceneChildren >= 9, String(base.sceneChildren));
-    check('no big dock share button remains', base.btnShare === false);
-    check('no horizontal overflow', base.overflowX <= 1, String(base.overflowX));
-    check('stage fits', base.stageOver <= 1, String(base.stageOver));
+  /* second phone width: scene refits rather than clips */
+  const page2 = await openPage(cdp, url + '/index.html', { width: 375, height: 667, scale: 2 });
+  await waitFor(page2, 'typeof window.__loveGacha === "object" && typeof window.LoveGachaScene === "object"');
+  await evaluate(page2, `(function(){ window.__loveGacha.closeSheet(); window.__loveGacha.setLang('zh'); return true; })()`);
+  await sleep(1000);
+  const small = JSON.parse(await evaluate(page2, `JSON.stringify({
+    cw: document.getElementById('scene3d').width, ch: document.getElementById('scene3d').height,
+    kind: window.LoveGachaScene.kind,
+    overflow: document.querySelector('.stage').scrollHeight - document.querySelector('.stage').clientHeight,
+    caption: (function(){ var r = document.getElementById('heroSub').getBoundingClientRect(); var s = document.querySelector('.stage').getBoundingClientRect(); return r.top >= s.top - 1 && r.bottom <= s.bottom + 1; })()
+  })`));
+  check('375×667 still renders the 3D cabinet', small.kind === 'webgl' && small.cw >= 300 && small.ch >= 300, small);
+  check('375×667 keeps the caption in view', small.caption === true && small.overflow <= 1, small);
+  check('no console errors on the second size', page2.errors.length === 0, page2.errors.slice(0, 3));
 
-    // pointer-driven tilt: the machine must actually rotate
-    const t0 = await evaluate(page, 'getComputedStyle(document.getElementById("machine").querySelector(".machine__tilt")).transform');
-    await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: width - 20, y: 140 });
-    await sleep(700);
-    const t1 = await evaluate(page, 'getComputedStyle(document.querySelector(".machine__tilt")).transform');
-    const vars = JSON.parse(await evaluate(page, 'JSON.stringify({ry: document.getElementById("machine").style.getPropertyValue("--m-ry"), rx: document.getElementById("machine").style.getPropertyValue("--m-rx")})'));
-    check('pointer movement tilts the machine', t1 !== t0 && ties(vars.ry) > 5 && ties(vars.ry) <= 15, JSON.stringify({ vars, t0: t0.slice(0, 40), t1: t1.slice(0, 40) }));
+  /* reduced motion: still a 3D still frame, no infinite CSS animation required */
+  const rm = await openPage(cdp, url + '/index.html', { width: 393, height: 852, scale: 2 });
+  await rm.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await rm.send('Page.reload', { ignoreCache: true });
+  await sleep(1800);
+  await waitFor(rm, 'typeof window.__loveGacha === "object" && typeof window.LoveGachaScene === "object"');
+  const rmInfo = JSON.parse(await evaluate(rm, `JSON.stringify({
+    reduced: document.body.classList.contains('reduce-motion'),
+    kind: window.LoveGachaScene.kind,
+    cw: document.getElementById('scene3d').width
+  })`));
+  check('reduced motion keeps the WebGL cabinet alive', rmInfo.reduced === true && rmInfo.kind === 'webgl' && rmInfo.cw > 0, rmInfo);
 
-    // spin runs through the 3D orbit at a faster rate
-    await evaluate(page, 'document.getElementById("btnSpin").click()');
-    await waitFor(page, 'document.getElementById("machine").classList.contains("is-spinning")', 60);
-    const spinDur = await evaluate(page, 'getComputedStyle(document.querySelector(".m3d-orbit")).animationDuration');
-    const spinSlot = await evaluate(page, 'document.getElementById("slotText").textContent.length');
-    check('orbit speeds up while spinning', spinDur === '1.8s', spinDur);
-    check('reel is live while spinning', spinSlot > 0);
-    const spun = await waitFor(page, 'document.getElementById("reveal").classList.contains("is-open")', 120);
-    check('spin lands on the 3D reveal', spun);
-    await sleep(1400);
-    const rv = JSON.parse(await evaluate(page, 'JSON.stringify({ card: getComputedStyle(document.getElementById("card")).transform, anim: getComputedStyle(document.getElementById("card")).animationName, open: document.getElementById("reveal").classList.contains("is-open"), name: document.getElementById("cardName").textContent, btnAgain: document.getElementById("btnAgain").textContent.trim() })'));
-    check('reveal card is tilted in depth', /matrix/.test(rv.card), rv.card.slice(0, 60));
-    check('reveal card uses the 3D entrance animation', /card-in-3d/.test(rv.anim), rv.anim);
-    check('a prize name is shown', rv.name.length > 0, rv.name);
-    await screenshot(page, path.join(OUT, '3d-verify-' + name + '-' + lang + '.png'));
+  /* DOM fallback: no WebGL at all */
+  const fb = await openPage(cdp, 'about:blank', { width: 393, height: 852, scale: 2 });
+  await fb.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `(function(){
+      var orig = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function(type) {
+        if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') return null;
+        return orig.apply(this, arguments);
+      };
+    })();`
+  });
+  await fb.send('Page.navigate', { url: url + '/index.html' });
+  await sleep(1600);
+  const fbBoot = await waitFor(fb, 'typeof window.__loveGacha === "object" && typeof window.LoveGachaScene === "object"');
+  await evaluate(fb, `(function(){ window.__loveGacha.closeSheet(); window.__loveGacha.setLang('zh'); return true; })()`);
+  await sleep(600);
+  const fbInfo = JSON.parse(await evaluate(fb, `JSON.stringify({
+    kind: window.LoveGachaScene.kind,
+    noWebgl: document.body.classList.contains('no-webgl'),
+    caps: document.querySelectorAll('#domeCaps span').length,
+    slot: !!document.getElementById('slotText'),
+    dial: !!document.getElementById('dial'),
+    chute: !!document.getElementById('chuteBall'),
+    capsuleVisible: (function(){ var r = document.querySelector('#machineFallback').getBoundingClientRect(); return r.width > 50 && r.height > 50; })(),
+    canvasHidden: getComputedStyle(document.getElementById('scene3d')).display === 'none'
+  })`));
+  check('without WebGL the app boots into the DOM cabinet', fbBoot === true && fbInfo.kind === 'dom' && fbInfo.noWebgl === true, fbInfo);
+  check('the DOM cabinet shows the prizes and slot', fbInfo.caps >= 8 && fbInfo.slot && fbInfo.dial && fbInfo.chute && fbInfo.capsuleVisible, fbInfo);
+  check('the dead canvas is hidden in fallback', fbInfo.canvasHidden === true, fbInfo);
+  await evaluate(fb, `window.__loveGacha.spin()`);
+  check('a draw still works in the DOM fallback', await waitFor(fb, `document.getElementById('reveal').classList.contains('is-open')`, 60, 150));
+  check('no console errors in the fallback', fb.errors.length === 0, fb.errors.slice(0, 3));
 
-    // pointer over reveal steers the card
-    await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 12, y: height / 2 });
-    await sleep(600);
-    const cvars = JSON.parse(await evaluate(page, 'JSON.stringify({ry: document.getElementById("reveal").style.getPropertyValue("--card-ry"), rx: document.getElementById("reveal").style.getPropertyValue("--card-rx")})'));
-    check('pointer steers the reveal card', cvars.ry && Math.abs(parseFloat(cvars.ry)) > 1, JSON.stringify(cvars));
-    await evaluate(page, 'window.__loveGacha.hideReveal()');
-    await sleep(400);
-
-    // after a spin the button remembers the key, so switching language repaints it
-    await evaluate(page, 'window.__loveGacha.setLang("' + (lang === 'zh' ? 'en' : 'zh') + '")');
-    await sleep(400);
-    const other = await evaluate(page, '(function () { var s = document.getElementById("btnSpinLabel").textContent; var el = document.getElementById("btnSpinLabel"); return JSON.stringify({ text: s, han: /[\\u4e00-\\u9fff]/.test(s), lang: document.documentElement.lang }); })()');
-    const o = JSON.parse(other);
-    check('post-spin button label follows a language switch', lang === 'zh' ? (o.lang === 'en' && !o.han) : (o.lang === 'zh-Hant-HK' && o.han), other);
-    const repaint = await evaluate(page, 'document.getElementById("btnSpinLabel").textContent');
-    check('post-spin label is not empty', repaint.length > 0, repaint);
-
-    // reduced motion neutralises the 3D animations
-    await evaluate(page, 'document.body.classList.add("reduce-motion")');
-    await sleep(200);
-    const rm = JSON.parse(await evaluate(page, 'JSON.stringify({ floor: getComputedStyle(document.querySelector(".scene3d__floor")).animationName, orbit: getComputedStyle(document.querySelector(".m3d-orbit")).animationName })'));
-    check('reduced motion stops the 3D animation', rm.floor === 'none' && rm.orbit === 'none', JSON.stringify(rm));
-    await evaluate(page, 'document.body.classList.remove("reduce-motion")');
-
-    check('no console errors', page.errors.length === 0, page.errors.slice(0, 3).join(' | '));
-    await page.send('Target.closeTarget', { targetId: page.targetId });
-  }
+  console.log('\n' + pass + ' passed, ' + fail + ' failed');
+  if (fail) process.exitCode = 1;
+} catch (err) {
+  console.error('ERR', err && err.stack || err);
+  process.exitCode = 1;
+} finally {
+  await closeChrome(proc);
+  server.close();
 }
-
-function ties(v) { return Math.abs(parseFloat(v) || 0); }
-
-console.log('\n' + pass + ' passed, ' + fail + ' failed');
-server.close();
-await closeChrome(proc);
-await cdp.close();
-process.exit(fail ? 1 : 0);

@@ -197,6 +197,7 @@
 
   function renderDomeCaps() {
     var host = $('domeCaps');
+    if (!host) return; // the WebGL cabinet draws its own capsules
     host.innerHTML = '';
     var emojis = state.prizes.length
       ? state.prizes.map(function (p) { return p.emoji; })
@@ -389,7 +390,11 @@
     if (state.music && !musicStarted) { Sound.startMusic(); musicStarted = true; }
 
     var machine = $('machine');
-    var slot = $('slotText');
+    // The WebGL cabinet has no text reel / chute ball; these guards let the
+    // same game logic drive either cabinet (and the no-WebGL fallback).
+    var slot = $('slotText') || { textContent: '' };
+    var dial = $('dial');
+    var chuteBall = $('chuteBall');
     var reduced = isReduced();
 
     var interval = null;
@@ -398,7 +403,7 @@
     function startChaos() {
       machine.classList.add('is-spinning');
       machine.classList.remove('is-charged');
-      $('chuteBall').classList.remove('is-in');
+      if (chuteBall) chuteBall.classList.remove('is-in');
       slot.textContent = '?????';
       Sound.crunch();
       haptic([8, 40, 8]);
@@ -410,14 +415,14 @@
         slot.textContent = names[tickIndex % names.length];
       }, 130);
       // hold the "1" in the dial while the reels run
-      $('dial').classList.add('is-live');
+      if (dial) dial.classList.add('is-live');
     }
 
     function finish() {
       if (interval) { clearInterval(interval); interval = null; }
       machine.classList.remove('is-spinning');
       machine.classList.remove('is-charged');
-      $('dial').classList.remove('is-live');
+      if (dial) dial.classList.remove('is-live');
       var pick = M.pickPrize(state.prizes);
       if (!pick) {
         busy = false;
@@ -429,8 +434,10 @@
       state.history = M.sanitizeState({ history: state.history, prizes: state.prizes }).history;
       save();
 
-      $('chuteBall').textContent = pick.prize.emoji;
-      $('chuteBall').classList.add('is-in');
+      if (chuteBall) {
+        chuteBall.textContent = pick.prize.emoji;
+        chuteBall.classList.add('is-in');
+      }
       slot.textContent = pick.prize.emoji;
       showReveal(pick);
       busy = false;
@@ -558,7 +565,7 @@
         '</div>' +
         '<div class="weight-line">' +
           '<input class="weight-slider" data-role="weight" type="range" min="0" max="' + Math.ceil(maxWeight) +
-            '" step="0.5" value="' + p.weight + '" aria-label="' + escapeHtml(t('editor.weightLabel')) + '">' +
+            '" step="0.5" value="' + p.weight + '" style="--fill:' + Math.round((p.weight / Math.ceil(maxWeight)) * 100) + '%" aria-label="' + escapeHtml(t('editor.weightLabel')) + '">' +
           '<input class="num-input" data-role="weightnum" type="number" min="0" max="10000" step="0.5" value="' + p.weight + '">' +
           '<div class="pct-badge" data-role="pct">' + M.formatPct(chances[i].chance) + '</div>' +
         '</div>';
@@ -585,6 +592,9 @@
     var max = Math.max(1, state.prizes.reduce(function (m, p) { return Math.max(m, p.weight); }, 1));
     host.querySelectorAll('[data-role="weight"]').forEach(function (slider) {
       if (parseFloat(slider.max) !== Math.ceil(max)) slider.max = String(Math.ceil(max));
+      var top = Math.max(1, parseFloat(slider.max) || 1);
+      var pct = Math.round(((parseFloat(slider.value) || 0) / top) * 100);
+      slider.style.setProperty('--fill', Math.max(0, Math.min(100, pct)) + '%');
     });
   }
 
@@ -898,8 +908,7 @@
     var link = shareLink();
 
     var intro = document.createElement('div');
-    intro.className = 'odds-row';
-    intro.style.background = 'rgba(255,255,255,.06)';
+    intro.className = 'odds-row share-intro';
     intro.innerHTML =
       '<div class="odds-row__emoji">💌</div>' +
       '<div class="odds-row__main">' +
@@ -909,9 +918,7 @@
     host.appendChild(intro);
 
     var list = document.createElement('div');
-    list.style.display = 'flex';
-    list.style.flexDirection = 'column';
-    list.style.gap = 'calc(var(--u) * 6)';
+    list.className = 'share-list';
     M.withChances(state.prizes).forEach(function (c) {
       var tier = tierOf(c.prize.tier);
       var mini = document.createElement('div');
@@ -1159,20 +1166,14 @@
     ];
     opts.forEach(function (o) {
       var card = document.createElement('button');
-      card.className = 'mini-card';
-      card.style.setProperty('--chip-color', 'rgba(255,255,255,.14)');
-      card.style.setProperty('--chip-color2', 'rgba(255,255,255,.06)');
-      card.style.padding = 'calc(var(--u) * 14)';
-      card.style.gap = 'calc(var(--u) * 12)';
-      card.style.background = 'linear-gradient(135deg, rgba(255,138,196,.28), rgba(255,79,163,.12))';
-      card.style.border = '1px solid rgba(255,255,255,.16)';
+      card.className = 'mini-card welcome-card';
       card.innerHTML =
-        '<div class="mini-card__emoji" style="font-size:calc(var(--u) * 26)">' + o.emoji + '</div>' +
-        '<div style="flex:1 1 auto;min-width:0;text-align:left">' +
-          '<div style="font-size:max(13px, calc(var(--u) * 15));font-weight:600">' + escapeHtml(t('welcome.' + o.key + '.title')) + '</div>' +
-          '<div style="font-size:max(10.5px, calc(var(--u) * 11.5));opacity:.7;margin-top:calc(var(--u) * 2)">' + escapeHtml(t('welcome.' + o.key + '.sub')) + '</div>' +
+        '<div class="mini-card__emoji">' + o.emoji + '</div>' +
+        '<div class="mini-card__body">' +
+          '<div class="mini-card__title">' + escapeHtml(t('welcome.' + o.key + '.title')) + '</div>' +
+          '<div class="mini-card__sub">' + escapeHtml(t('welcome.' + o.key + '.sub')) + '</div>' +
         '</div>' +
-        '<div style="font-size:calc(var(--u) * 16);opacity:.6">›</div>';
+        '<div class="mini-card__arrow">›</div>';
       card.addEventListener('click', function () {
         state.forWhom = o.value;
         save();
@@ -1404,6 +1405,12 @@
     applyState();
     bindEvents();
     refitWhenSettled();
+
+    // The 3D cabinet is a deferred ES module; when it (or its DOM fallback)
+    // is ready the emoji list may need to be painted into the fallback dome.
+    window.addEventListener('lovegacha:scene-ready', function () {
+      renderDomeCaps();
+    });
 
     if (stored && stored.upgraded && stored.upgraded.changed) {
       save();
