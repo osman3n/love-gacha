@@ -57,6 +57,7 @@
       view: {
         open: '🧊 3D 睇',
         exit: '✕ 退出 3D',
+        hint360: '↔ 左右拖動，轉足 360° 睇部機',
         hint: '揸住部機，拖幾下睇真啲'
       },
       dock: {
@@ -147,6 +148,16 @@
         motion: { title: '減少動畫', hint: '頭暈或者電量低時開，節奏會靜返啲' },
         lang: { title: '語言', hint: '切換整個介面嘅語言' },
         langOpts: { auto: '自動', zh: '繁體', en: 'English' },
+        skin: { title: '扭蛋機皮膚', hint: '換皮膚會連背景、光色同 3D 扭蛋機一齊換' },
+        skinOpts: {
+          sweet: '甜粉 🍬',
+          boyfriend: '男朋友 💙',
+          christmas: '聖誕 🎄',
+          halloween: '萬聖節 🎃',
+          bloody: '血腥 🩸',
+          programmer: 'IT 狗 🐶',
+          cat: '貓貓 🐱'
+        },
         name: { title: 'TA 嘅名', hint: '顯示喺頂部，最多 18 個字', placeholder: '例如：小笨蛋' },
         about: 'Love Gacha · 純靜態網頁，資料只存喺呢部手機嘅瀏覽器。<br>將所有獎品同機會率分享俾對方：<b>{n}</b> 個獎品 / 共 <b>{w}</b> 權重。'
       },
@@ -313,6 +324,7 @@
       view: {
         open: '🧊 3D view',
         exit: '✕ Exit 3D',
+        hint360: '↔ Drag to turn it a full 360°',
         hint: 'Hold the machine and drag to look around'
       },
       dock: {
@@ -399,6 +411,16 @@
         motion: { title: 'Reduce motion', hint: 'Calmer pacing for dizziness or low battery' },
         lang: { title: 'Language', hint: 'Switches the whole interface' },
         langOpts: { auto: 'Auto', zh: '繁體', en: 'English' },
+        skin: { title: 'Machine skin', hint: 'Swaps the backdrop, light colours and the 3D machine together' },
+        skinOpts: {
+          sweet: 'Sweet pink 🍬',
+          boyfriend: 'Boyfriend 💙',
+          christmas: 'Christmas 🎄',
+          halloween: 'Halloween 🎃',
+          bloody: 'Bloody 🩸',
+          programmer: 'IT dog 🐶',
+          cat: 'Cat 🐱'
+        },
         name: { title: 'Their name', hint: 'Shows at the top, up to 18 characters', placeholder: 'e.g. dumpling' },
         about: 'Love Gacha · a static page. Everything stays in this phone’s browser.<br>Share every prize and odd with them: <b>{n}</b> prizes / <b>{w}</b> total weight.'
       },

@@ -32,6 +32,19 @@
     return I.resolve(state && state.lang, navigator.languages || navigator.language);
   }
 
+  function currentSkin() {
+    return state && M.SKINS.indexOf(state.skin) >= 0 ? state.skin : 'sweet';
+  }
+
+  /* The 3D cabinet reads <html data-skin> on boot and is re-skinned live too.
+     Before the module has loaded setTheme is simply skipped. */
+  function applySkin() {
+    var skin = currentSkin();
+    document.documentElement.setAttribute('data-skin', skin);
+    var S = window.LoveGachaScene;
+    if (S && typeof S.setTheme === 'function') S.setTheme(skin);
+  }
+
   function applyLang() {
     var locale = currentLocale();
     I.setLocale(locale);
@@ -55,6 +68,7 @@
     document.querySelectorAll('[data-close]').forEach(function (el) {
       if (el.classList.contains('icon-btn')) el.setAttribute('aria-label', t('a11y.close'));
     });
+    applySkin();
   }
 
   /* --------------------------------------------------------------- helpers */
@@ -141,6 +155,7 @@
     $('btnSpinLabel').textContent = busy ? t('spin.spinning') : t(currentSpinLabel || 'spin.start');
     $('btnView3dLabel').textContent = t('view.open');
     $('btnExitViewLabel').textContent = t('view.exit');
+    $('viewHint').textContent = t('view.hint360');
     $('btnEdit').textContent = t('dock.edit');
     $('btnOdds').textContent = t('dock.odds');
     $('btnShare').textContent = t('dock.share');
@@ -1150,6 +1165,24 @@
     });
 
     rows.push({
+      title: t('settings.skin.title'),
+      hint: t('settings.skin.hint'),
+      type: 'segmented',
+      options: M.SKINS.map(function (id) {
+        return { value: id, label: t('settings.skinOpts.' + id) };
+      }),
+      value: state.skin || 'sweet',
+      onPick: function (v) {
+        state.skin = v;
+        save();
+        applySkin();
+        renderSettings();
+        Sound.play('tap');
+        if (fx) fx.burst({ count: 16 });
+      }
+    });
+
+    rows.push({
       title: t('settings.sound.title'),
       hint: t('settings.sound.hint'),
       type: 'switch',
@@ -1536,6 +1569,7 @@
     // The 3D cabinet is a deferred ES module; when it (or its DOM fallback)
     // is ready the emoji list may need to be painted into the fallback dome.
     window.addEventListener('lovegacha:scene-ready', function () {
+      applySkin();
       renderDomeCaps();
     });
 
@@ -1597,6 +1631,14 @@
     hideReveal: hideReveal,
     setViewing: setViewing3d,
     isViewing: function () { return viewing3d; },
+    skin: currentSkin,
+    setSkin: function (v) {
+      if (M.SKINS.indexOf(v) < 0) return false;
+      state.skin = v;
+      save();
+      applySkin();
+      return true;
+    },
     setLang: function (v) {
       state.lang = v;
       save();
