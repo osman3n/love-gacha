@@ -127,10 +127,11 @@ node tools/verify-reveal-share.mjs   # share button on the result card (45 check
 node tools/verify-share-repeat.mjs   # rapid taps share the prize on screen; toasts do not stack (26 checks)
 node tools/verify-text-visible.mjs   # no clipped, covered or tiny text (4 viewports × 2 languages, 216 checks)
 node tools/verify-insets.mjs    # survives a 15 Pro Max notch (59/34 safe-area insets, 38 checks)
-node tools/verify-3d.mjs        # WebGL cabinet paints, animates, spins, fits the phone, Reduce motion, DOM fallback (21 checks, 3d-version)
+node tools/verify-3d.mjs        # WebGL cabinet paints, the draw film (coin, charge, display reel, eject, open), 3D focus mode fits the phone, Reduce motion, DOM fallback (47 checks, 3d-version)
 node tools/shoot-tiers.mjs      # the five tier cards; the stamp never covers the text
 node tools/shoot-motion.mjs     # screenshots of the spin phases and sheet animations
 node tools/shoot-3d.mjs         # 3D screenshots: play, spin, result card, every sheet (3d-version)
+node tools/shoot-play3d.mjs     # the 3D draw film, the focused 3D view and the English skin (3d-version)
 node tools/shoot-banner.mjs after  # top banner, two languages, three widths
 node tools/verify-lang-live-repaint.mjs  # open sheets repaint when the language switches
 node tools/verify-live-final.mjs         # deployed site: both languages + a real spin
@@ -261,10 +262,11 @@ node tools/verify-reveal-share.mjs   # 結果卡上嘅分享掣（45 項）
 node tools/verify-share-repeat.mjs   # 連撳分享都係分享畫面上面嗰件獎品；通知唔會疊住（26 項）
 node tools/verify-text-visible.mjs   # 冇被裁切、遮住或者太細嘅文字（4 個視窗 × 2 種語言，216 項）
 node tools/verify-insets.mjs    # 過到 15 Pro Max 嘅瀏海同靈動島（安全區 59/34，38 項）
-node tools/verify-3d.mjs        # WebGL 扭蛋機真係畫到、會動、跟住轉、每部手機都啱位、減少動效、DOM 後備（21 項，3d-version）
+node tools/verify-3d.mjs        # WebGL 扭蛋機真係畫到、抽獎短片（投幣、蓄力、轉盤、跌蛋、開蛋）、3D 專注模式、每部手機都啱位、減少動效、DOM 後備（47 項，3d-version）
 node tools/shoot-tiers.mjs      # 五個等級嘅結果卡；印章唔會壓住文字
 node tools/shoot-motion.mjs     # 抽獎各階段同面板動畫截圖
 node tools/shoot-3d.mjs         # 3D 截圖：主畫面、轉動、結果卡、各個面板（3d-version）
+node tools/shoot-play3d.mjs     # 3D 抽獎短片、3D 專注模式同英文畫面（3d-version）
 node tools/shoot-banner.mjs after  # 頂部橫幅，兩種語言、三種闊度
 node tools/verify-lang-live-repaint.mjs  # 切換語言時已打開嘅面板會即時重繪
 node tools/verify-live-final.mjs         # 線上站：兩種語言首頁 + 真實抽獎
@@ -395,10 +397,11 @@ node tools/verify-reveal-share.mjs   # 结果卡上的分享按钮（45 项）
 node tools/verify-share-repeat.mjs   # 连按分享都是分享画面上面的那件奖品；通知不会叠住（26 项）
 node tools/verify-text-visible.mjs   # 没有被裁切、遮住或者太小的文字（4 个视口 × 2 种语言，216 项）
 node tools/verify-insets.mjs    # 过得了 15 Pro Max 的刘海和灵动岛（安全区 59/34，38 项）
-node tools/verify-3d.mjs        # WebGL 扭蛋机真的画出来了、会动、跟住转、每台手机都放得下、减少动效、DOM 回退（21 项，3d-version）
+node tools/verify-3d.mjs        # WebGL 扭蛋机真的画出来了、抽奖短片（投币、蓄力、转盘、掉蛋、开蛋）、3D 专注模式、每台手机都放得下、减少动效、DOM 回退（47 项，3d-version）
 node tools/shoot-tiers.mjs      # 五个等级的结果卡；印章不会压住文字
 node tools/shoot-motion.mjs     # 抽奖各阶段和面板动画截图
 node tools/shoot-3d.mjs         # 3D 截图：主画面、转动、结果卡、各个面板（3d-version）
+node tools/shoot-play3d.mjs     # 3D 抽奖短片、3D 专注模式和英文画面（3d-version）
 node tools/shoot-banner.mjs after  # 顶部横幅，两种语言、三种宽度
 node tools/verify-lang-live-repaint.mjs  # 切换语言时已打开的面板会即时重绘
 node tools/verify-live-final.mjs         # 线上站：两种语言首页 + 真实抽奖

@@ -471,6 +471,557 @@ import * as THREE from '../vendor/three.module.min.js';
   rimLight.position.set(0, 2.6, -2.2);
   scene.add(rimLight);
 
+  /* ================================================================ draw show
+     A tiny film for every lucky draw: a coin drops into the slot, the crank
+     turns, a capsule rolls out of the chute onto its little tray, then it
+     cracks open. Each tier gets its own colour, pacing, particle schedule,
+     shock rings, glow rays, light and camera kick. Everything is written so
+     the show reaches its finale before the reveal card opens (the renderer
+     pauses once a sheet or the reveal covers it). */
+
+  var DRAW_EXPOSURE = 1.06;
+  var DRAW_TIMING = {
+    coin: 700, windup: 300, spin: 1450, eject: 800,
+    open: { common: 620, rare: 720, epic: 840, legendary: 1000, mythic: 1250 }
+  };
+  var DRAW_COLORS = {
+    common:    [0xf3e3ff, 0xffd166, 0xfff3fb],
+    rare:      [0x5ed4ff, 0x7dffcb, 0xffffff],
+    epic:      [0xb784ff, 0x5ed4ff, 0xffd166, 0xe6d8ff],
+    legendary: [0xffc93c, 0xff7a1a, 0xfff0a8, 0xffe066],
+    mythic:    [0xff5ec4, 0xffd166, 0x7dffcb, 0xb784ff, 0x5ed4ff, 0xffffff, 0xff7a1a]
+  };
+  var DRAW_FX = {
+    common: {
+      sep: 0.5, glow: 0.8, light: 1.6, kick: 0, flash: 0.04, rays: 0, base: 0.11,
+      events: [
+        { at: 0.32, n: 10, speed: 1.25, pool: 'spark' },
+        { at: 0.52, n: 8, speed: 1.5, pool: 'spark' }
+      ],
+      rings: [{ at: 0.40, max: 1.45, dur: 0.52 }]
+    },
+    rare: {
+      sep: 0.62, glow: 1.0, light: 2.4, kick: 0.012, flash: 0.07, rays: 0.18, base: 0.125,
+      events: [
+        { at: 0.30, n: 22, speed: 1.8, pool: 'spark' },
+        { at: 0.48, n: 16, speed: 2.1, pool: 'spark' },
+        { at: 0.72, n: 12, speed: 2.4, pool: 'spark' }
+      ],
+      rings: [{ at: 0.36, max: 2.0, dur: 0.58 }, { at: 0.60, max: 2.6, dur: 0.62 }]
+    },
+    epic: {
+      sep: 0.78, glow: 1.16, light: 3.4, kick: 0.034, flash: 0.12, rays: 0.4, base: 0.145,
+      events: [
+        { at: 0.28, n: 30, speed: 2.2, pool: 'spark' },
+        { at: 0.44, n: 26, speed: 2.6, pool: 'spark' },
+        { at: 0.60, n: 24, speed: 2.9, pool: 'spark' },
+        { at: 0.78, n: 20, speed: 3.2, pool: 'spark' }
+      ],
+      rings: [{ at: 0.32, max: 2.5, dur: 0.56 }, { at: 0.50, max: 3.1, dur: 0.6 }, { at: 0.72, max: 3.5, dur: 0.66 }]
+    },
+    legendary: {
+      sep: 0.98, glow: 1.38, light: 4.8, kick: 0.052, flash: 0.19, rays: 0.6, base: 0.165,
+      events: [
+        { at: 0.26, n: 40, speed: 2.5, pool: 'spark' },
+        { at: 0.40, n: 34, speed: 2.9, pool: 'spark' },
+        { at: 0.54, n: 30, speed: 3.2, pool: 'spark' },
+        { at: 0.68, n: 26, speed: 3.5, pool: 'heart' },
+        { at: 0.82, n: 24, speed: 3.9, pool: 'heart' }
+      ],
+      rings: [{ at: 0.30, max: 2.8, dur: 0.55 }, { at: 0.44, max: 3.5, dur: 0.58 }, { at: 0.6, max: 4.1, dur: 0.62 }, { at: 0.78, max: 4.6, dur: 0.68 }, { at: 0.92, max: 5.0, dur: 0.72 }]
+    },
+    mythic: {
+      sep: 1.18, glow: 1.62, light: 6.8, kick: 0.078, flash: 0.32, rays: 0.75, base: 0.175,
+      events: [
+        { at: 0.22, n: 46, speed: 2.7, pool: 'spark' },
+        { at: 0.34, n: 42, speed: 3.1, pool: 'spark' },
+        { at: 0.46, n: 38, speed: 3.4, pool: 'heart' },
+        { at: 0.58, n: 36, speed: 3.8, pool: 'spark' },
+        { at: 0.70, n: 32, speed: 4.1, pool: 'heart' },
+        { at: 0.84, n: 36, speed: 4.5, pool: 'spark' },
+        { at: 0.94, n: 26, speed: 4.8, pool: 'heart' }
+      ],
+      rings: [{ at: 0.26, max: 3.1, dur: 0.5 }, { at: 0.38, max: 3.9, dur: 0.54 }, { at: 0.5, max: 4.6, dur: 0.58 }, { at: 0.64, max: 5.1, dur: 0.62 }, { at: 0.8, max: 5.5, dur: 0.66 }, { at: 0.94, max: 5.9, dur: 0.7 }]
+    }
+  };
+
+  /* -- small procedural textures for the effects ---------------------- */
+  function drawGlowTexture() {
+    var c = document.createElement('canvas'); c.width = c.height = 128;
+    var g = c.getContext('2d');
+    var grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grd.addColorStop(0, 'rgba(255,255,255,1)');
+    grd.addColorStop(0.25, 'rgba(255,255,255,0.85)');
+    grd.addColorStop(0.55, 'rgba(255,255,255,0.32)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+    var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  function drawSparkTexture() {
+    var c = document.createElement('canvas'); c.width = c.height = 64;
+    var g = c.getContext('2d'); g.translate(32, 32);
+    var grd = g.createRadialGradient(0, 0, 0, 0, 0, 30);
+    grd.addColorStop(0, 'rgba(255,255,255,1)');
+    grd.addColorStop(0.32, 'rgba(255,255,255,0.9)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd;
+    g.beginPath();
+    for (var i = 0; i < 16; i++) {
+      var a = (i / 16) * Math.PI * 2;
+      var r = (i % 2 === 0) ? 30 : 9;
+      g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    g.closePath(); g.fill();
+    var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  function drawHeartTexture() {
+    var c = document.createElement('canvas'); c.width = c.height = 64;
+    var g = c.getContext('2d'); g.translate(32, 31); g.fillStyle = '#fff';
+    drawHeart(g, 0, 0, 15);
+    var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  function drawRaysTexture() {
+    var c = document.createElement('canvas'); c.width = c.height = 256;
+    var g = c.getContext('2d'); g.translate(128, 128);
+    var grd = g.createRadialGradient(0, 0, 10, 0, 0, 126);
+    grd.addColorStop(0, 'rgba(255,255,255,0.95)');
+    grd.addColorStop(0.3, 'rgba(255,255,255,0.55)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd;
+    for (var i = 0; i < 12; i++) {
+      var a = (i / 12) * Math.PI * 2;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(Math.cos(a - 0.06) * 126, Math.sin(a - 0.06) * 126);
+      g.lineTo(Math.cos(a + 0.06) * 126, Math.sin(a + 0.06) * 126);
+      g.closePath(); g.fill();
+    }
+    var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+
+  var texGlow = drawGlowTexture();
+  var texSpark = drawSparkTexture();
+  var texHeart = drawHeartTexture();
+  var texRays = drawRaysTexture();
+
+  var EGG_R = 0.19;
+  var EGG_REST = new THREE.Vector3(0, -1.835, 1.23);   // bob-local heart of the prize capsule
+  var FX_ORIGIN = new THREE.Vector3(0, -1.80, 1.30);
+
+  /* -- coin ------------------------------------------------------------ */
+  var coinGroup = new THREE.Group();
+  coinGroup.visible = false;
+  bob.add(coinGroup);
+  var coinMat = new THREE.MeshStandardMaterial({ color: 0xffd257, roughness: 0.22, metalness: 0.88, envMapIntensity: 1.5, emissive: 0x8a4b00, emissiveIntensity: 0.28 });
+  var coinDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.03, 28), coinMat);
+  coinDisc.rotation.x = Math.PI / 2;
+  coinDisc.castShadow = true;
+  coinGroup.add(coinDisc);
+  var coinRim = new THREE.Mesh(new THREE.TorusGeometry(0.093, 0.011, 8, 28), new THREE.MeshStandardMaterial({ color: 0xfff1ad, roughness: 0.25, metalness: 0.7 }));
+  coinRim.position.z = 0.017;
+  coinGroup.add(coinRim);
+  var coinMark = new THREE.Mesh(makeHeartGeometry(0.036), new THREE.MeshBasicMaterial({ color: 0xfff3c8, toneMapped: false }));
+  coinMark.position.z = 0.019;
+  coinGroup.add(coinMark);
+
+  var drawSlotMat = new THREE.SpriteMaterial({ map: texGlow, color: 0xffe6a0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false });
+  var drawSlotGlow = new THREE.Sprite(drawSlotMat);
+  drawSlotGlow.position.set(0.74, -1.04, 1.03);
+  drawSlotGlow.scale.set(0.85, 0.85, 1);
+  bob.add(drawSlotGlow);
+
+  /* -- prize tray in front of the base ---------------------------------- */
+  var trayGroup = new THREE.Group();
+  trayGroup.position.set(0, -2.06, 1.23);
+  trayGroup.visible = false;
+  bob.add(trayGroup);
+  var trayDish = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.37, 0.07, 36), matDeep);
+  trayDish.castShadow = true;
+  trayGroup.add(trayDish);
+  var trayRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.02, 8, 40), matGold);
+  trayRing.rotation.x = Math.PI / 2;
+  trayRing.position.y = 0.035;
+  trayGroup.add(trayRing);
+  /* top of the tray is at y = -2.025 = EGG_REST.y - EGG_R */
+
+  /* -- the prize capsule (two halves + a surprise inside) --------------- */
+  var eggGroup = new THREE.Group();
+  eggGroup.visible = false;
+  eggGroup.position.copy(EGG_REST);
+  bob.add(eggGroup);
+  var eggTopMat = new THREE.MeshStandardMaterial({ color: 0xfdf3ff, roughness: 0.22, metalness: 0.05, envMapIntensity: 1.2, transparent: true, emissive: 0xff9bd0, emissiveIntensity: 0.1 });
+  var eggBotMat = new THREE.MeshStandardMaterial({ color: 0xffc4e2, roughness: 0.22, metalness: 0.05, envMapIntensity: 1.2, transparent: true, emissive: 0xff9bd0, emissiveIntensity: 0.1 });
+  var eggTop = new THREE.Mesh(new THREE.SphereGeometry(EGG_R, 28, 18, 0, Math.PI * 2, 0, Math.PI / 2), eggTopMat);
+  var eggBot = new THREE.Mesh(new THREE.SphereGeometry(EGG_R, 28, 18, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), eggBotMat);
+  eggTop.castShadow = true; eggBot.castShadow = true;
+  eggGroup.add(eggTop);
+  eggGroup.add(eggBot);
+  var eggSeamMat = new THREE.MeshStandardMaterial({ color: 0xffc247, roughness: 0.26, metalness: 0.75, transparent: true });
+  var eggSeam = new THREE.Mesh(new THREE.TorusGeometry(EGG_R * 1.004, 0.011, 8, 32), eggSeamMat);
+  eggSeam.rotation.x = Math.PI / 2;
+  eggGroup.add(eggSeam);
+  var eggMark = new THREE.Sprite(new THREE.SpriteMaterial({ map: (function () {
+    var c = document.createElement('canvas'); c.width = c.height = 64;
+    var g = c.getContext('2d');
+    g.fillStyle = 'rgba(255,255,255,0.92)';
+    g.font = '900 46px Fredoka, "Arial Rounded MT Bold", Arial, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('?', 32, 35);
+    var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })(), transparent: true, depthWrite: false, toneMapped: false }));
+  eggMark.scale.set(0.16, 0.16, 1);
+  eggMark.position.set(0, 0.0, EGG_R + 0.03);
+  eggGroup.add(eggMark);
+
+  var eggCoreMat = new THREE.MeshStandardMaterial({ color: 0xffe07a, roughness: 0.18, metalness: 0.45, envMapIntensity: 1.6, emissive: 0xffb300, emissiveIntensity: 1.1 });
+  var eggCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), eggCoreMat);
+  eggCore.visible = false;
+  eggGroup.add(eggCore);
+  var eggLight = new THREE.PointLight(0xffd166, 0, 4.2, 2);
+  eggLight.position.set(0, 0.25, 0.6);
+  eggGroup.add(eggLight);
+  var eggGlowMat = new THREE.SpriteMaterial({ map: texGlow, color: 0xffd166, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false });
+  var eggGlow = new THREE.Sprite(eggGlowMat);
+  eggGlow.scale.set(1.5, 1.5, 1);
+  eggGlow.position.set(0, 0.02, 0.02);
+  eggGlow.renderOrder = 4;
+  eggGroup.add(eggGlow);
+
+  var eggRaysMat = new THREE.MeshBasicMaterial({ map: texRays, transparent: true, opacity: 0, color: 0xffd166, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  var eggRays = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), eggRaysMat);
+  eggRays.position.set(0, -1.78, 1.04);
+  eggRays.renderOrder = 3;
+  bob.add(eggRays);
+
+  /* -- spark & heart sprite pools --------------------------------------- */
+  function makeSpritePool(count, tex) {
+    var pool = [];
+    for (var i = 0; i < count; i++) {
+      var material = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+      var sprite = new THREE.Sprite(material);
+      sprite.visible = false;
+      bob.add(sprite);
+      pool.push({ sprite: sprite, alive: false, age: 0, life: 1, vx: 0, vy: 0, vz: 0, grav: -3, size: 0.1, rot: 0, rotSpeed: 0 });
+    }
+    return pool;
+  }
+  var sparkPool = makeSpritePool(150, texSpark);
+  var heartPool = makeSpritePool(40, texHeart);
+
+  /* -- expanding rings ---------------------------------------------------- */
+  var ringPool = [];
+  for (var ri = 0; ri < 6; ri++) {
+    var ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    var ringMesh = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.52, 48), ringMat);
+    ringMesh.position.copy(FX_ORIGIN);
+    ringMesh.visible = false;
+    ringMesh.renderOrder = 5;
+    bob.add(ringMesh);
+    ringPool.push({ mesh: ringMesh, mat: ringMat, alive: false, age: 0, dur: 0.6, max: 2 });
+  }
+
+  /* -- draw state --------------------------------------------------------- */
+  var draw = {
+    phase: 'idle',        // idle | coin | coinDone | eject | rest | open | done
+    t0: 0, restT0: 0, tier: 'common', openDur: 0.62,
+    evIdx: 0, ringIdx: 0, firedRings: 0, landed: false, kick2: false, kick3: false
+  };
+  var camKick = 0;
+  var viewing = false;
+  var viewBlend = 0;
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function smoothstep(a, b, x) { var t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); }
+
+  function setEggColors(tier) {
+    var cols = DRAW_COLORS[tier] || DRAW_COLORS.common;
+    var a = cols[0], b = cols[cols.length > 1 ? 1 : 0], c = cols[cols.length > 2 ? 2 : 0];
+    eggBotMat.color.setHex(a); eggBotMat.emissive.setHex(a);
+    eggTopMat.color.setHex(b); eggTopMat.emissive.setHex(c);
+    eggGlowMat.color.setHex(c);
+    eggRaysMat.color.setHex(c);
+    eggLight.color.setHex(c);
+    eggCoreMat.emissive.setHex(c);
+  }
+
+  function resetEggPose() {
+    eggTop.position.set(0, 0, 0); eggTop.rotation.set(0, 0, 0);
+    eggBot.position.set(0, 0, 0); eggBot.rotation.set(0, 0, 0);
+    eggTopMat.opacity = 1; eggBotMat.opacity = 1; eggSeamMat.opacity = 1;
+    eggTopMat.emissiveIntensity = 0.1; eggBotMat.emissiveIntensity = 0.1;
+    eggTop.visible = true; eggBot.visible = true; eggSeam.visible = true; eggMark.visible = true;
+    eggCore.visible = false; eggCore.scale.setScalar(0.01);
+    eggCore.rotation.set(0, 0, 0);
+    eggGroup.scale.setScalar(1);
+    eggGroup.rotation.set(0, 0, 0);
+    eggGroup.position.copy(EGG_REST);
+    eggLight.intensity = 0;
+    eggGlowMat.opacity = 0;
+    eggGlow.scale.set(1.5, 1.5, 1);
+    eggRaysMat.opacity = 0;
+    eggRays.visible = false;
+    eggRays.rotation.z = 0;
+  }
+
+  function clearPool(pool) {
+    for (var i = 0; i < pool.length; i++) {
+      pool[i].alive = false;
+      pool[i].sprite.visible = false;
+    }
+  }
+
+  function drawReset() {
+    draw.phase = 'idle'; draw.evIdx = 0; draw.ringIdx = 0; draw.firedRings = 0; draw.landed = false;
+    coinGroup.visible = false; drawSlotMat.opacity = 0;
+    trayGroup.visible = false;
+    eggGroup.visible = false;
+    resetEggPose();
+    clearPool(sparkPool); clearPool(heartPool);
+    for (var i = 0; i < ringPool.length; i++) { ringPool[i].alive = false; ringPool[i].mesh.visible = false; }
+    renderer.toneMappingExposure = DRAW_EXPOSURE;
+    camKick = 0;
+    chuteFlap.position.set(0, -1.65, 0.9);
+    chuteFlap.rotation.set(0, 0, 0);
+  }
+
+  function drawCoin() {
+    if (isReduced()) return;
+    drawReset();
+    draw.phase = 'coin'; draw.t0 = clock;
+    coinGroup.visible = true;
+    coinGroup.position.set(1.06, 0.55, 1.75);
+    coinGroup.scale.setScalar(1);
+    coinGroup.rotation.set(0, 0, 0);
+  }
+
+  function drawEject(tier) {
+    if (isReduced()) return;
+    draw.tier = (DRAW_FX[tier] ? tier : 'common');
+    draw.phase = 'eject'; draw.t0 = clock; draw.landed = false;
+    setEggColors(draw.tier);
+    resetEggPose();
+    eggGroup.visible = true;
+    trayGroup.visible = true;
+    eggGroup.position.set(0, -1.64, 0.98);
+    eggGroup.scale.setScalar(0.5);
+  }
+
+  function drawOpen(tier) {
+    if (isReduced()) return;
+    if (DRAW_FX[tier]) { draw.tier = tier; setEggColors(tier); }
+    draw.phase = 'open'; draw.t0 = clock;
+    draw.openDur = (DRAW_TIMING.open[draw.tier] || 620) / 1000;
+    draw.evIdx = 0; draw.firedRings = 0; draw.kick2 = false; draw.kick3 = false;
+  }
+
+  function spawnBurst(tier, ev) {
+    var fx = DRAW_FX[tier];
+    var cols = DRAW_COLORS[tier];
+    var pool = ev.pool === 'heart' ? heartPool : sparkPool;
+    var made = 0;
+    for (var i = 0; i < pool.length && made < ev.n; i++) {
+      var p = pool[i];
+      if (p.alive) continue;
+      p.alive = true; p.age = 0;
+      var isHeart = ev.pool === 'heart';
+      p.life = rand(0.55, 0.95) * (isHeart ? 1.15 : 1) * (0.86 + (DRAW_TIMING.open[tier] / 1000) * 0.22);
+      p.grav = isHeart ? -2.2 : -3.3;
+      var vx = rand(-0.85, 0.85), vy = rand(0.25, 1.25), vz = rand(0.15, 1.05);
+      var len = Math.sqrt(vx * vx + vy * vy + vz * vz);
+      var sp = ev.speed * rand(0.55, 1.18);
+      p.vx = (vx / len) * sp; p.vy = (vy / len) * sp; p.vz = (vz / len) * sp;
+      p.size = (fx.base * rand(0.55, 1.3)) * (isHeart ? 1.55 : 1);
+      p.rot = Math.random() * Math.PI * 2; p.rotSpeed = rand(-7, 7);
+      p.sprite.material.color.setHex(cols[Math.floor(Math.random() * cols.length)]);
+      p.sprite.position.set(FX_ORIGIN.x + rand(-0.12, 0.12), FX_ORIGIN.y + rand(-0.06, 0.14), FX_ORIGIN.z + rand(-0.05, 0.1));
+      p.sprite.material.rotation = p.rot;
+      p.sprite.material.opacity = 1;
+      p.sprite.scale.setScalar(p.size);
+      p.sprite.visible = true;
+      made++;
+    }
+  }
+
+  function spawnRing(tier, spec) {
+    var r = ringPool[draw.ringIdx % ringPool.length];
+    draw.ringIdx++;
+    var cols = DRAW_COLORS[tier];
+    r.alive = true; r.age = 0;
+    r.dur = spec.dur || 0.62; r.max = spec.max || 2.6;
+    r.mat.color.setHex(cols[Math.floor(Math.random() * cols.length)]);
+    r.mat.opacity = 0.9;
+    r.mesh.position.copy(FX_ORIGIN);
+    r.mesh.scale.setScalar(0.2);
+    r.mesh.visible = true;
+  }
+
+  function drawUpdate(dt, t) {
+    renderer.toneMappingExposure = DRAW_EXPOSURE;
+    var cols = DRAW_COLORS[draw.tier] || DRAW_COLORS.common;
+
+    if (draw.phase === 'coin') {
+      var p = clamp01((clock - draw.t0) / (DRAW_TIMING.coin / 1000 - 0.06));
+      var drop = Math.pow(p, 1.55);
+      coinGroup.position.set(1.04 + (0.74 - 1.04) * smoothstep(0, 0.55, p), 0.55 + (-1.04 - 0.55) * drop, 1.72 + (0.97 - 1.72) * drop);
+      coinGroup.rotation.z = t * 20;
+      coinGroup.rotation.y = Math.sin(p * Math.PI) * 0.55;
+      coinGroup.scale.setScalar(1 - 0.42 * smoothstep(0.72, 1, p));
+      drawSlotMat.opacity = smoothstep(0.72, 0.9, p) * (1 - smoothstep(0.94, 1, p)) * 0.95;
+      drawSlotGlow.scale.setScalar(0.7 + 0.3 * Math.sin(p * Math.PI));
+      if (p >= 1) {
+        coinGroup.visible = false; drawSlotMat.opacity = 0; draw.phase = 'coinDone';
+      }
+      return;
+    }
+
+    if (draw.phase === 'eject') {
+      var pe = clamp01((clock - draw.t0) / (DRAW_TIMING.eject / 1000 - 0.02));
+      var u = 1 - Math.pow(1 - pe, 2.0);                 // fast out of the chute, then settle
+      var v = 1 - u;
+      var y = v * v * -1.64 + 2 * u * v * -1.38 + u * u * EGG_REST.y;
+      var z = v * v * 0.98 + 2 * u * v * 1.42 + u * u * EGG_REST.z;
+      if (pe > 0.82) y += Math.sin(((pe - 0.82) / 0.18) * Math.PI) * 0.045;
+      eggGroup.position.set(0, y, z);
+      eggGroup.rotation.x = u * Math.PI * 4;
+      eggGroup.rotation.z = Math.sin(u * Math.PI) * 0.22;
+      eggGroup.scale.setScalar(0.5 + 0.5 * smoothstep(0, 0.24, pe));
+      var openF = pe < 0.16 ? pe / 0.16 : Math.max(0, 1 - (pe - 0.16) / 0.6);
+      chuteFlap.rotation.x = -1.08 * openF;
+      chuteFlap.position.z = 0.9 + 0.12 * openF;
+      chuteFlap.position.y = -1.65 - 0.03 * openF;
+      eggLight.intensity = 0.5 * smoothstep(0.3, 1, pe);
+      eggGlowMat.opacity = 0.22 * smoothstep(0.3, 1, pe);
+      if (pe >= 1) {
+        eggGroup.position.copy(EGG_REST);
+        eggGroup.rotation.set(0, 0, 0); eggGroup.scale.setScalar(1);
+        draw.phase = 'rest'; draw.restT0 = clock;
+      }
+      return;
+    }
+
+    if (draw.phase === 'rest') {
+      var since = clock - draw.restT0;
+      eggGroup.position.y = EGG_REST.y + Math.sin(since * 3.1) * 0.012;
+      eggGroup.rotation.z = Math.sin(since * 2.1) * 0.05;
+      eggGlowMat.opacity = 0.2 + 0.06 * Math.sin(since * 4);
+      return;
+    }
+
+    if (draw.phase === 'open') {
+      var fx = DRAW_FX[draw.tier];
+      var po = clamp01((clock - draw.t0) / draw.openDur);
+      var split = smoothstep(0.24, 0.78, po);
+      var sep = fx.sep;
+      var tremble = (1 - smoothstep(0.02, 0.3, po)) * 0.12;
+      eggGroup.rotation.z = Math.sin(clock * 46) * tremble;
+      eggGroup.rotation.x = Math.cos(clock * 39) * tremble * 0.6;
+      eggGroup.position.y = EGG_REST.y + Math.sin(clock * 58) * 0.014 * tremble + smoothstep(0.2, 0.55, po) * 0.09;
+      eggGroup.position.x = Math.sin(clock * 52) * 0.012 * tremble;
+
+      // the two halves butterfly apart, spin a little, and fade at the end
+      eggTop.position.set(split * 0.16 * sep, split * 0.98 * sep, 0);
+      eggTop.rotation.set(split * 0.35 * sep, split * 0.25 * sep, -split * 1.25 * sep);
+      eggBot.position.set(-split * 0.08 * sep, -split * 0.2 * sep, 0);
+      eggBot.rotation.set(-split * 0.2 * sep, -split * 0.2 * sep, split * 0.42 * sep);
+      var fade = 1 - smoothstep(0.74, 1, po);
+      eggTopMat.opacity = fade; eggBotMat.opacity = fade; eggSeamMat.opacity = fade;
+      eggMark.visible = split < 0.06;
+      var glowUp = smoothstep(0.12, 0.35, po);
+      eggTopMat.emissiveIntensity = 0.1 + 0.9 * glowUp * (1 - 0.6 * split);
+      eggBotMat.emissiveIntensity = 0.1 + 0.9 * glowUp * (1 - 0.6 * split);
+      if (draw.tier === 'mythic') {
+        // hue-cycling shell for the rainbow-tier prize
+        var hue = (clock * 0.55) % 1;
+        eggTopMat.color.setHSL(hue, 0.85, 0.7); eggBotMat.color.setHSL((hue + 0.33) % 1, 0.85, 0.62);
+        eggGlowMat.color.setHSL((hue + 0.66) % 1, 0.75, 0.68);
+        eggRaysMat.color.setHSL((hue + 0.16) % 1, 0.8, 0.72);
+        eggLight.color.setHSL((hue + 0.5) % 1, 0.8, 0.65);
+      } else {
+        eggGlowMat.color.setHex(cols[Math.min(2, cols.length - 1)]);
+        eggRaysMat.color.setHex(cols[Math.min(2, cols.length - 1)]);
+        eggLight.color.setHex(cols[Math.min(2, cols.length - 1)]);
+      }
+
+      // the surprise inside the capsule pops into the light
+      eggCore.visible = split > 0.04 && po < 0.97;
+      eggCore.scale.setScalar(Math.max(0.01, smoothstep(0.24, 0.55, po) * (1 + 0.22 * Math.sin(clock * 9))));
+      eggCore.rotation.y += dt * 4.2; eggCore.rotation.x += dt * 1.8;
+      if (draw.tier === 'mythic') { var hc = (clock * 0.9) % 1; eggCoreMat.color.setHSL(hc, 0.85, 0.68); eggCoreMat.emissive.setHSL(hc, 0.9, 0.55); }
+      else eggCoreMat.color.setHex(cols[Math.min(1, cols.length - 1)]);
+
+      var bloom = Math.sin(Math.min(1, po / 0.92) * Math.PI);
+      eggGlowMat.opacity = Math.min(1, bloom * 0.85 * fx.glow);
+      eggGlow.scale.setScalar(1.15 + 0.65 * fx.glow + 0.25 * Math.sin(clock * 8));
+      eggLight.intensity = fx.light * bloom * (0.7 + 0.3 * Math.sin(clock * 9));
+
+      if (fx.rays > 0) {
+        eggRays.visible = true;
+        eggRaysMat.opacity = fx.rays * bloom;
+        eggRays.rotation.z = clock * (0.35 + fx.glow * 0.35);
+        var rs = 0.7 + 0.45 * fx.glow + 0.18 * Math.sin(clock * 2.5);
+        eggRays.scale.set(rs, rs, 1);
+      } else { eggRays.visible = false; }
+
+      // exposure flash timed to the crack moment
+      var flash = fx.flash * Math.exp(-Math.pow((po - 0.36) / 0.14, 2));
+      if (draw.tier === 'mythic') flash += fx.flash * 0.4 * Math.exp(-Math.pow((po - 0.72) / 0.12, 2));
+      renderer.toneMappingExposure = DRAW_EXPOSURE + flash;
+
+      // scheduled bursts and rings
+      while (draw.evIdx < fx.events.length && po >= fx.events[draw.evIdx].at) {
+        spawnBurst(draw.tier, fx.events[draw.evIdx]);
+        var ev = fx.events[draw.evIdx];
+        if (ev.at >= 0.5) camKick = Math.max(camKick, fx.kick * (ev.at >= 0.8 ? 0.6 : 0.4));
+        draw.evIdx++;
+      }
+      while (draw.firedRings < fx.rings.length && po >= fx.rings[draw.firedRings].at) {
+        spawnRing(draw.tier, fx.rings[draw.firedRings]);
+        draw.firedRings++;
+      }
+      if (po >= 0.3 && !draw.kick2) { draw.kick2 = true; camKick = Math.max(camKick, fx.kick); }
+      if (po >= 0.66 && fx.kick > 0.05 && !draw.kick3) { draw.kick3 = true; camKick = Math.max(camKick, fx.kick * 0.7); }
+      if (po >= 1) { draw.phase = 'done'; eggLight.intensity = 0; eggRays.visible = false; eggGlowMat.opacity = 0; eggGroup.visible = false; }
+    }
+  }
+
+  /* Advance the particle pools and rings on every frame (also while the egg
+     settles, so bursts keep drifting naturally after the open phase). */
+  function drawParticles(dt, t) {
+    for (var pi = 0; pi < 2; pi++) {
+      var pool = pi === 0 ? sparkPool : heartPool;
+      for (var i = 0; i < pool.length; i++) {
+        var p = pool[i];
+        if (!p.alive) continue;
+        p.age += dt;
+        if (p.age >= p.life) { p.alive = false; p.sprite.visible = false; continue; }
+        p.vy += p.grav * dt;
+        var drag = Math.exp(-1.35 * dt);
+        p.vx *= drag; p.vy *= drag; p.vz *= drag;
+        p.sprite.position.x += p.vx * dt;
+        p.sprite.position.y += p.vy * dt;
+        p.sprite.position.z += p.vz * dt;
+        var q = p.age / p.life;
+        var fadeA = Math.min(1, q / 0.08) * (1 - smoothstep(0.62, 1, q));
+        p.sprite.material.opacity = fadeA;
+        p.sprite.material.rotation = p.rot + p.rotSpeed * p.age;
+        p.sprite.scale.setScalar(p.size * (0.7 + 0.55 * Math.sin(Math.min(1, q * 2.2) * Math.PI * 0.5) + 0.15 * Math.sin(p.age * 20 + p.rot)));
+        if (pi === 1) p.sprite.material.rotation = p.rot + Math.sin(p.age * 3 + p.rot) * 0.5;
+      }
+    }
+    for (var rj = 0; rj < ringPool.length; rj++) {
+      var r = ringPool[rj];
+      if (!r.alive) continue;
+      r.age += dt;
+      var rq = r.age / r.dur;
+      if (rq >= 1) { r.alive = false; r.mesh.visible = false; continue; }
+      var rs2 = 0.35 + (r.max - 0.35) * (1 - Math.pow(1 - rq, 2.4));
+      r.mesh.scale.setScalar(Math.max(0.05, rs2));
+      r.mesh.rotation.z = rq * 0.25;
+      r.mat.opacity = Math.pow(1 - rq, 1.7) * 0.9;
+    }
+  }
+
   /* --------------------------------------------------------------- camera */
 
   var camTargetY = 0.0;
@@ -581,7 +1132,11 @@ import * as THREE from '../vendor/three.module.min.js';
       // cabinet is already calm when the player returns to it.
       if (!spinning) spin = 0;
       if (!charging) charge = 0;
+      if (draw.phase === 'idle' || draw.phase === 'done') renderer.toneMappingExposure = DRAW_EXPOSURE;
       hiddenFrames++;
+      // Keep the loop alive: a sheet or the reveal card can leave at any time,
+      // and the cabinet must already be moving when the player looks back.
+      rafId = window.requestAnimationFrame(animate);
       return;
     }
     if (hiddenFrames > 0) { hiddenFrames = 0; lastTime = now; }
@@ -595,7 +1150,7 @@ import * as THREE from '../vendor/three.module.min.js';
     /* Idle life + charge tremble + spin rock */
     var baseBobY = 0.265;
     root.position.y = baseBobY + Math.sin(t * 1.15) * 0.035 + Math.sin(t * 27) * 0.014 * charge + Math.sin(t * 19) * 0.022 * spin;
-    root.rotation.y = smooth.x * 0.24 + Math.sin(t * 0.55) * 0.025 + Math.sin(t * 11) * 0.045 * spin;
+    root.rotation.y = smooth.x * (0.24 + 0.68 * viewBlend) + Math.sin(t * 0.55) * 0.025 * (1 - viewBlend) + Math.sin(t * 0.35) * 0.12 * viewBlend + Math.sin(t * 11) * 0.045 * spin;
     root.rotation.x = smooth.y * 0.07 + Math.sin(t * 0.9) * 0.012 - 0.04 * charge;
     root.rotation.z = Math.sin(t * 0.8) * 0.012 + Math.sin(t * 15) * 0.03 * spin + Math.sin(t * 30) * 0.012 * charge;
     bob.position.y = spin * Math.sin(t * 22) * 0.012;
@@ -630,6 +1185,19 @@ import * as THREE from '../vendor/three.module.min.js';
       hh.mesh.rotation.z = Math.sin(t * 1.1 + hh.phase) * 0.35 + spin * Math.sin(t * 12 + hh.phase) * 0.25;
     }
 
+    /* Draw film: coin → capsule → cracking open, plus drifting particles */
+    drawUpdate(dt, t);
+    drawParticles(dt, t);
+
+    /* Camera: gentle 3D-view blend plus a tiny kick on big moments */
+    viewBlend += ((viewing ? 1 : 0) - viewBlend) * Math.min(1, dt * 4.5);
+    camKick *= Math.exp(-dt * 4.2);
+    if (camKick < 0.0004) camKick = 0;
+    var shakeX = Math.sin(t * 61) * camKick * 0.06 + Math.sin(t * 43) * camKick * 0.03;
+    var shakeY = Math.cos(t * 53) * camKick * 0.045;
+    camera.position.set(shakeX, 0.95 + shakeY - viewBlend * 0.05, cameraDistance * (1 - viewBlend * 0.09) - camKick * 0.25);
+    camera.lookAt(0, camTargetY - viewBlend * 0.07, 0);
+
     renderer.render(scene, camera);
     rafId = window.requestAnimationFrame(animate);
   }
@@ -638,7 +1206,7 @@ import * as THREE from '../vendor/three.module.min.js';
     clock = clock || 1.0;
     // Evaluate the animation math for a single calm frame without scheduling.
     root.position.y = 0.265 + Math.sin(clock * 1.15) * 0.035;
-    root.rotation.set(0, 0, 0);
+    root.rotation.set(0, viewing ? -0.35 : 0, 0);
     domeGroup.scale.set(1, 1, 1);
     for (var i = 0; i < capsules.length; i++) {
       var c = capsules[i];
@@ -668,12 +1236,28 @@ import * as THREE from '../vendor/three.module.min.js';
 
   function syncMotion() {
     if (isReduced()) {
-      spin = 0; charge = 0;
+      spin = 0; charge = 0; viewBlend = viewing ? 1 : 0;
+      renderer.toneMappingExposure = DRAW_EXPOSURE;
+      camera.position.set(0, 0.95 - viewBlend * 0.05, cameraDistance * (1 - viewBlend * 0.09));
+      camera.lookAt(0, camTargetY - viewBlend * 0.07, 0);
       stop();
       renderOnce(performance.now());
     } else {
       resetPointer();
       start();
+    }
+  }
+
+  function setViewing(on) {
+    viewing = !!on;
+    if (host) host.classList.toggle('is-viewing', viewing);
+    refitCamera();
+    if (!running) {
+      viewBlend = viewing ? 1 : 0;
+      renderer.toneMappingExposure = DRAW_EXPOSURE;
+      camera.position.set(0, 0.95 - viewBlend * 0.05, cameraDistance * (1 - viewBlend * 0.09));
+      camera.lookAt(0, camTargetY - viewBlend * 0.07, 0);
+      renderOnce(performance.now());
     }
   }
 
@@ -697,6 +1281,7 @@ import * as THREE from '../vendor/three.module.min.js';
   }
   document.addEventListener('visibilitychange', function () {
     lastTime = 0;
+    if (!document.hidden) start();
   });
 
   canvas.addEventListener('webglcontextlost', function (ev) {
@@ -712,6 +1297,18 @@ import * as THREE from '../vendor/three.module.min.js';
   window.LoveGachaScene = {
     active: true,
     kind: 'webgl',
+    timing: DRAW_TIMING,
+    coin: drawCoin,
+    eject: drawEject,
+    open: drawOpen,
+    resetDraw: drawReset,
+    setViewing: setViewing,
+    phase: function () { return draw.phase; },
+    phaseInfo: function () {
+      return { phase: draw.phase, tier: draw.tier, camKick: camKick, exposure: renderer.toneMappingExposure,
+        liveSparks: sparkPool.filter(function (p) { return p.alive; }).length,
+        liveHearts: heartPool.filter(function (p) { return p.alive; }).length };
+    },
     // Called by tests / tooling; not required for normal play.
     renderOnce: function () { renderOnce(performance.now()); },
     /* Renders synchronously and reads a 56×56 thumbnail straight from the

@@ -64,7 +64,14 @@ try {
 
     // spin and capture reveal
     await evaluate(page, `document.getElementById('btnSpin').click(); true`);
-    await sleep(3100);
+    let opened = false;
+    for (let i = 0; i < 90; i++) {
+      await sleep(100);
+      try {
+        if (await evaluate(page, `document.getElementById('reveal').classList.contains('is-open')`)) { opened = true; break; }
+      } catch (err) { /* keep polling */ }
+    }
+    await sleep(450);
     await screenshot(page, path.join(OUT, `${size.name}-reveal.png`));
 
     const reveal = await evaluate(page, `(function(){

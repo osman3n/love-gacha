@@ -78,7 +78,13 @@ try {
   let bad = [];
   for (let i = 0; i < 10; i++) {
     await evaluate(p, `window.__loveGacha.spin(); true`);
-    await sleep(2600);
+    for (let k = 0; k < 90; k++) {
+      await sleep(100);
+      try {
+        if (await evaluate(p, `document.getElementById('reveal').classList.contains('is-open')`)) break;
+      } catch (err) { /* keep polling */ }
+    }
+    await sleep(250);
     const r = await evaluate(p, `(function(){
       return {
         open: document.getElementById('reveal').classList.contains('is-open'),
@@ -88,7 +94,7 @@ try {
     })()`);
     if (!r.open || !r.name || r.hist !== i + 1) bad.push({ i, ...r });
     await evaluate(p, `window.__loveGacha.hideReveal(); true`);
-    await sleep(350);
+    await sleep(500);
   }
   ok('ten spins all resolve', bad.length === 0, JSON.stringify(bad.slice(0, 3)));
 

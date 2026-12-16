@@ -75,6 +75,10 @@
         <div class="machine__pedestal" aria-hidden="true"></div>
         <canvas id="scene3d" class="machine__canvas" aria-hidden="true"></canvas>
         <div class="machine__fallback" id="machineFallback" aria-hidden="true"></div>
+        <button class="view-chip" id="btnView3d" type="button" aria-pressed="false">
+          <span class="view-chip__pulse" aria-hidden="true"></span>
+          <span id="btnView3dLabel">🧊 3D 睇</span>
+        </button>
       </div>
 
       <p class="hero-sub" id="heroSub">撳下面個掣，命運開始轉（大概）</p>
@@ -96,6 +100,9 @@
         <button id="btnPreset">🎲 換一套</button>
       </div>
     </div>
+    <button class="btn btn--ghost view-exit" id="btnExitView" type="button">
+      <span id="btnExitViewLabel">✕ 退出 3D</span>
+    </button>
   </section>
 
   <!-- ========================================================== REVEAL -->

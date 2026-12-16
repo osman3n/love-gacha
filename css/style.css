@@ -1716,3 +1716,92 @@ body.reduce-motion .reveal__card-anim::after { animation: none !important; }
 /* Share sheet ------------------------------------------------------------ */
 .share-list { display: flex; flex-direction: column; gap: calc(var(--u) * 6); }
 .share-intro { background: linear-gradient(135deg, #fff7fb, #fff3e6); border-color: rgba(42, 23, 48, 0.1); }
+
+/* ------------------------------------------------------- 3D view mode */
+.view-chip {
+  position: absolute;
+  top: calc(var(--u) * 6);
+  right: calc(var(--u) * 6);
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: calc(var(--u) * 6) calc(var(--u) * 11);
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  background: rgba(44, 14, 62, 0.72);
+  color: #fff7ff;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: max(11px, calc(var(--u) * 11));
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 calc(var(--u) * 4) calc(var(--u) * 12) rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  transition: transform 0.18s var(--ease-pop), opacity 0.2s, visibility 0.2s;
+}
+.view-chip:active { transform: scale(0.94); }
+.view-chip__pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #7dffcb;
+  box-shadow: 0 0 0 0 rgba(125, 255, 203, 0.7);
+  animation: view-pulse 2.2s ease-out infinite;
+}
+@keyframes view-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(125, 255, 203, 0.75); }
+  70%, 100% { box-shadow: 0 0 0 7px rgba(125, 255, 203, 0); }
+}
+
+.view-exit {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-bottom) + var(--u) * 16);
+  transform: translateX(-50%);
+  z-index: 26;
+  padding-left: calc(var(--u) * 24);
+  padding-right: calc(var(--u) * 24);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+body.is-viewing .view-exit { display: inline-flex; }
+
+body.is-viewing #screenPlay {
+  padding: calc(var(--safe-top) + 4px) calc(var(--safe-right) + 6px) calc(var(--safe-bottom) + 4px) calc(var(--safe-left) + 6px);
+}
+body.is-viewing #screenPlay > .topbar,
+body.is-viewing #screenPlay > .ribbon,
+body.is-viewing #screenPlay .floaty,
+body.is-viewing #screenPlay .hero-title,
+body.is-viewing #screenPlay .hero-sub,
+body.is-viewing #screenPlay .tag-row,
+body.is-viewing #screenPlay .dock {
+  display: none;
+}
+body.is-viewing #screenPlay .stage {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+body.is-viewing #screenPlay .machine {
+  width: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+body.is-viewing #screenPlay .view-chip {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+body.reduce-motion .view-chip__pulse { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .view-chip__pulse { animation: none !important; }
+}
+/* The DOM fallback has no 3D cabinet to focus, so the chip stays out of the way. */
+body.no-webgl .view-chip { display: none; }
