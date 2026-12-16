@@ -46,8 +46,8 @@ Every sound is synthesised on the fly with Web Audio — there is not a single a
 
 The play screen is built around a real 3D cabinet, drawn live with WebGL using three.js r160, vendored in `vendor/three.module.min.js` — still no build step, still fully static, still working on GitHub Pages.
 
-- **The machine is a proper 3D toy** — a rounded cabinet with a cream name plate, a gold dial ring with a handle, a glass dome, eighteen two-tone capsules drifting inside, and extruded hearts floating around it. A handful of capsule, star and donut toys bob along their own orbits in the gutters.
-- **Seven skins** — Sweet pink (default), Boyfriend (deep blue), Christmas (emerald + gold), Halloween (purple + pumpkin orange), Bloody (black-red), Programmer / IT dog (terminal green) and Cat (cream peach). Pick one under **Settings → Machine skin**. The whole play screen changes together: backdrop, blob shapes, dot grid, title glow, banner, tag pills, the spin button, the 3D cabinet's body and trim, lights, capsule colours and the floating emoji crew. The choice is saved with the rest of your state and restored on your next visit. The skin is mirrored onto `<html data-skin="...">` before WebGL has even loaded, so there is no flash of the old theme.
+- **The machine is a proper 3D toy** — a rounded cabinet with a cream name plate, a gold dial ring with a handle, a glass dome and eighteen two-tone capsules. Capsules are relaxed every frame so no two of them overlap and none can pierce the dome. The old free-floating hearts and orbiting backdrop toys are gone: every decoration is bolted onto the machine itself, so nothing drifts across it any more.
+- **Seven skins, seven machines** — Sweet pink (default), Boyfriend (deep blue), Christmas (emerald + gold), Halloween (purple + pumpkin orange), Bloody (black-red), Programmer / IT dog (terminal green) and Cat (cream peach). Each skin rebuilds the cabinet, not just recolours it: Sweet gets a bow, sugar dots and a heart finial; Boyfriend is a star captain with gold shoulder pads and a star-shaped crank; Christmas wears a santa hat, a gift ribbon and a bow; Halloween is a jack-o'-lantern with a carved face and bat wings; Bloody gets a crown of spikes, blood drips and fangs; Programmer mounts a puppy head, keyboard keys and a paw-print knob; Cat grows ears, whiskers and a paw-print knob. Pick one under **Settings → Machine skin**. The whole play screen changes together: backdrop, blob shapes, dot grid, title glow, banner, tag pills, the spin button, lights, capsule colours and the floating emoji crew. The choice is saved with the rest of your state and restored on your next visit. The skin is mirrored onto `<html data-skin="...">` before WebGL has even loaded, so there is no flash of the old theme.
 - **360° look-around** — tap the **🧊 3D view** chip. The page chrome hides and you can drag anywhere on the cabinet to spin it a full turn and tilt it a little; let go and it keeps a slow, museum-style turn. **✕ Exit 3D**, Esc or opening a sheet brings you back to the machine. The hint pill explains the drag in both languages, and with Reduce motion the drag applies instantly without the idle turn.
 - **The draw is a three-act film** — a coin drops in, the cabinet charges and rattles while the display reel spins, then a capsule ejects, tumbles down and opens with sparks and a flash before the result card rises over the held frame. Rarer prizes kick the camera harder and throw more particles.
 - **Paper stays readable** — sheets, the result card and the prize editor keep their warm cream-and-pink palette under every skin, so all the flows above keep working and every word stays legible. The banner, sounds and both languages are unchanged.
@@ -101,7 +101,7 @@ Miss step 2 and returning players stay on the old list — that is exactly how "
 index.html            Page shell: play screen, result card, six bottom sheets
 css/style.css         Base layout, light arcade skin and motion. Everything scales from --u
 css/skins.css         The other six skins: colour tokens, scoped play-screen overrides, floaty crews, 360° view hint
-js/scene3d.js         The WebGL cabinet (three.js): dome, capsules, hearts, backdrop toys, lights, camera, draw film, skins, 360° orbit, DOM fallback
+js/scene3d.js         The WebGL cabinet (three.js): dome, collision-solved capsule pile, seven per-skin machine kits, lights, camera, draw film, 360° orbit, DOM fallback
 vendor/               three.module.min.js (three.js r160, MIT) with its licence
 js/model.js           Pure logic: odds normalisation, weighted draw, share encode/decode, text sanitising, preset prizes
 js/audio.js           Web Audio SFX + BGM loop
@@ -128,7 +128,8 @@ node tools/verify-share-repeat.mjs   # rapid taps share the prize on screen; toa
 node tools/verify-text-visible.mjs   # no clipped, covered or tiny text (4 viewports × 2 languages, 216 checks)
 node tools/verify-insets.mjs    # survives a 15 Pro Max notch (59/34 safe-area insets, 38 checks)
 node tools/verify-3d.mjs        # WebGL cabinet paints, the draw film (coin, charge, display reel, eject, open), 3D focus mode fits the phone, Reduce motion, DOM fallback (47 checks)
-node tools/verify-skins.mjs      # seven skins through the real settings chips, 3D palette swap, 360° drag orbit, persistence, English labels (37 checks)
+node tools/verify-skins.mjs      # seven skins through the real settings chips, 3D palette and machine kit swap, 360° drag orbit, persistence, English labels (38 checks)
+node tools/verify-switch.mjs     # the settings switch knob stays inside its track (6 checks)
 node tools/shoot-tiers.mjs      # the five tier cards; the stamp never covers the text
 node tools/shoot-motion.mjs     # screenshots of the spin phases and sheet animations
 node tools/shoot-3d.mjs         # 3D screenshots: play, spin, result card, every sheet
@@ -183,8 +184,8 @@ MIT
 
 抽獎畫面用真 WebGL 砌咗一部立體扭蛋機，用 three.js r160，已經擺咗入 `vendor/three.module.min.js`；照舊冇建置步驟、純靜態，喺 GitHub Pages 上直接行到。
 
-- **部機係真嘅 3D 玩具** —— 圓角機身、忌廉色名牌、金色轉盤環同手柄、玻璃蛋殼、入面飄住十八粒雙色扭蛋，周圍仲有立體心形浮吓浮吓；暗角位仲有扭蛋、星星、冬甩沿住自己嘅軌道轉，等部機一直有嘢郁。
-- **七款皮膚** —— 甜粉（預設）、男朋友（深海藍）、聖誕（墨綠加金）、萬聖節（紫加南瓜橙）、血腥（黑紅）、IT 狗／程式員（終端機綠）同貓貓（暖忌廉蜜桃）。喺**設定 → 扭蛋機皮膚**揀一款，成個抽獎畫面會一齊換：背景光斑、波點、標題光暈、橫幅、狀態標籤、抽獎掣、3D 扭蛋機嘅機身同飾邊、燈光、扭蛋顏色，連背景飄緊嘅 emoji 都跟住換。選擇會同其他狀態一齊保存，下次打開照舊；皮膚亦會即刻寫上 `<html data-skin="...">`，WebGL 未載入完都唔會閃一閃舊色。
+- **部機係真嘅 3D 玩具** —— 圓角機身、忌廉色名牌、金色轉盤環同手柄、玻璃蛋殼、入面飄住十八粒雙色扭蛋，每粒扭蛋每格都會互相推開，唔會兩粒疊住，亦唔會穿過蛋殼；以前周圍飄嘅立體心形同背景小物已經拎走，所有裝飾都實實裝喺部機上面，唔會再飄過部機。
+- **七款皮膚** —— 甜粉（預設）、男朋友（深海藍）、聖誕（墨綠加金）、萬聖節（紫加南瓜橙）、血腥（黑紅）、IT 狗／程式員（終端機綠）同貓貓（暖忌廉蜜桃）。七款皮膚唔止換色，仲會砌過部機：甜粉有蝴蝶結、糖粒同心形頂飾；男朋友係星星機長，有金色肩墊同星星手柄；聖誕戴聖誕帽、禮物緞帶同蝴蝶結；萬聖節係南瓜燈，有雕刻面孔同蝙蝠翼；血腥有尖刺王冠、血滴同獠牙；程式員有狗仔頭、鍵盤按鍵同肉球手柄；貓貓有貓耳、鬚同肉球手柄。喺**設定 → 扭蛋機皮膚**揀一款，成個抽獎畫面會一齊換：背景光斑、波點、標題光暈、橫幅、狀態標籤、抽獎掣、3D 扭蛋機嘅機身同飾邊、燈光、扭蛋顏色，連背景飄緊嘅 emoji 都跟住換。選擇會同其他狀態一齊保存，下次打開照舊；皮膚亦會即刻寫上 `<html data-skin="...">`，WebGL 未載入完都唔會閃一閃舊色。
 - **360° 睇部機** —— 撳右上角 **🧊 3D 睇**，介面會收埋，你可以喺畫面任何位拖，轉足一圈，仲可以輕輕上下傾；放手之後會好慢咁繼續自轉，好似博物館展品咁慢慢睇。撳 **✕ 退出 3D**、按 Esc 或者開任何面板就會返去抽獎畫面。頂部提示會教點拖，中英都有；開咗「減少動畫」就只會跟手拖，唔會自己轉。
 - **抽獎係三幕小電影** —— 硬幣跌入、部機蓄力震動、顯示屏轉盤一路轉一路有字；然後扭蛋跌出、碌落地、爆開閃光加火花，跟住結果卡喺定格畫面上面升起。愈稀有，鏡頭踢得愈勁、粒子愈多。
 - **紙張位保持易讀** —— 所有設定面板、結果卡同獎品編輯器喺任何皮膚之下都保留原本暖忌廉粉紅色，所以上面所有流程照樣行得通，字照樣睇得清。橫幅、音效同中英兩種語言完全冇變。
@@ -238,7 +239,7 @@ npx serve .
 index.html            頁面骨架：抽獎畫面、結果卡、六塊底部面板
 css/style.css         版面、淺色街機皮膚同動效。所有尺寸用 --u 等比縮放
 css/skins.css         其餘六款皮膚：顏色 token、只限抽獎畫面嘅覆寫、背景 emoji 同 360° 提示
-js/scene3d.js         WebGL 扭蛋機（three.js）：蛋殼、扭蛋、心形、背景小物、燈光、鏡頭、抽獎短片、皮膚、360° 環繞、DOM 後備
+js/scene3d.js         WebGL 扭蛋機（three.js）：蛋殼、自動避碰嘅扭蛋堆、七款皮膚嘅專屬機體套件、燈光、鏡頭、抽獎短片、360° 環繞、DOM 後備
 vendor/               three.module.min.js（three.js r160，MIT）同授權檔
 js/model.js           純邏輯：機會率歸一、加權抽取、分享編解碼、文字清洗、預設獎品
 js/audio.js           Web Audio 合成音效 + BGM 循環
@@ -265,7 +266,7 @@ node tools/verify-share-repeat.mjs   # 連撳分享都係分享畫面上面嗰�
 node tools/verify-text-visible.mjs   # 冇被裁切、遮住或者太細嘅文字（4 個視窗 × 2 種語言，216 項）
 node tools/verify-insets.mjs    # 過到 15 Pro Max 嘅瀏海同靈動島（安全區 59/34，38 項）
 node tools/verify-3d.mjs        # WebGL 扭蛋機真係畫到、抽獎短片（投幣、蓄力、轉盤、跌蛋、開蛋）、3D 專注模式、每部手機都啱位、減少動效、DOM 後備（47 項）
-node tools/verify-skins.mjs     # 撳真嘅設定皮膚掣試晒七款皮膚、3D 配色即時跟住換、360° 拖動環繞、記住選擇、英文標籤（37 項）
+node tools/verify-skins.mjs     # 撳真嘅設定皮膚掣試晒七款皮膚、3D 配色即時跟住換、360° 拖動環繞、記住選擇、英文標籤、機體套件（38 項）
 node tools/shoot-tiers.mjs      # 五個等級嘅結果卡；印章唔會壓住文字
 node tools/shoot-motion.mjs     # 抽獎各階段同面板動畫截圖
 node tools/shoot-3d.mjs         # 3D 截圖：主畫面、轉動、結果卡、各個面板
@@ -320,8 +321,8 @@ MIT
 
 抽奖画面用真正的 WebGL 做成一台立体扭蛋机，用的是 three.js r160，已经放进 `vendor/three.module.min.js`；依然没有构建步骤、纯静态，在 GitHub Pages 上直接能跑。
 
-- **机器是个真正的 3D 玩具** —— 圆角机身、奶油色名牌、金色转盘环配手柄、玻璃蛋罩，里面有十八颗双色扭蛋在漂，周围还有立体心形；角落还有扭蛋、星星、甜甜圈沿着自己的轨道转，整台机器一直有东西在动。
-- **七款皮肤** —— 甜粉（默认）、男朋友（深海蓝）、圣诞（墨绿配金）、万圣节（紫配南瓜橙）、血腥（黑红）、IT 狗／程序员（终端机绿）和猫猫（暖奶油蜜桃）。在**设置 → 扭蛋机皮肤**里选一款，整个抽奖画面一起换：背景光斑、波点、标题光晕、横幅、状态标签、抽奖按钮、3D 扭蛋机的机身和饰边、灯光、扭蛋颜色，连背景里飘着的 emoji 也跟着换。选择会和其它状态一起保存，下次打开还在；皮肤也会立刻写到 `<html data-skin="...">`，WebGL 还没加载完也不会闪一下旧颜色。
+- **机器是个真正的 3D 玩具** —— 圆角机身、奶油色名牌、金色转盘环配手柄、玻璃蛋罩，里面有十八颗双色扭蛋，每一帧都会互相推开，不会两颗叠在一起，也不会穿出蛋罩；以前周围飘的立体心形和角落的轨道小物已经拿掉，所有装饰都实实装在机器上，不会再飘过机身。
+- **七款皮肤** —— 甜粉（默认）、男朋友（深海蓝）、圣诞（墨绿配金）、万圣节（紫配南瓜橙）、血腥（黑红）、IT 狗／程序员（终端机绿）和猫猫（暖奶油蜜桃）。七款皮肤不只是换颜色，还会重做整台机器：甜粉有蝴蝶结、糖粒和心形顶饰；男朋友是星星机长，有金色肩垫和星星手柄；圣诞戴圣诞帽、礼物缎带和蝴蝶结；万圣节是南瓜灯，有雕刻面孔和蝙蝠翼；血腥有尖刺王冠、血滴和獠牙；程序员有狗头、键盘按键和肉球手柄；猫猫有猫耳、胡须和肉球手柄。在**设置 → 扭蛋机皮肤**里选一款，整个抽奖画面一起换：背景光斑、波点、标题光晕、横幅、状态标签、抽奖按钮、3D 扭蛋机的机身和饰边、灯光、扭蛋颜色，连背景里飘着的 emoji 也跟着换。选择会和其它状态一起保存，下次打开还在；皮肤也会立刻写到 `<html data-skin="...">`，WebGL 还没加载完也不会闪一下旧颜色。
 - **360° 看机器** —— 点右上角 **🧊 3D 看**，页面外框会收起，你可以在画面上随手拖，转满一整圈，还能轻轻上下倾一点；松手之后它会很慢地继续自转，像看展品一样。点 **✕ 退出 3D**、按 Esc 或打开任意面板就回到抽奖画面。顶部提示会告诉你怎么拖，中英都有；开了「减少动画」之后只跟手拖，不会自己转。
 - **抽奖是三幕小电影** —— 硬币落入、机器蓄力震动、显示屏转盘一路转一路有字；然后扭蛋掉出来、滚落、打开闪光加火花，接着结果卡在定格画面上方升起。越稀有，镜头踢得越狠、粒子越多。
 - **纸张区域保持好读** —— 所有设置面板、结果卡和奖品编辑器在任何皮肤下都保留原本的暖奶油粉红，所以上面的所有流程照常走得通，字照样看得清。横幅、音效和中英两种语言完全没有变。
@@ -375,7 +376,7 @@ npx serve .
 index.html            页面骨架：抽奖屏、结果卡、六个底部面板
 css/style.css         版面、浅色街机皮肤和动效。所有尺寸用 --u 等比缩放
 css/skins.css         其余六款皮肤：颜色 token、只作用于抽奖画面的覆盖样式、背景 emoji 和 360° 提示
-js/scene3d.js         WebGL 扭蛋机（three.js）：蛋罩、扭蛋、心形、背景小物、灯光、镜头、抽奖短片、皮肤、360° 环绕、DOM 回退
+js/scene3d.js         WebGL 扭蛋机（three.js）：蛋罩、自动避碰的扭蛋堆、七款皮肤专属的机体套件、灯光、镜头、抽奖短片、360° 环绕、DOM 回退
 vendor/               three.module.min.js（three.js r160，MIT）和授权文件
 js/model.js           纯逻辑：概率归一、加权抽取、分享编解码、文案清洗、预设奖品
 js/audio.js           Web Audio 合成音效 + BGM 循环
@@ -402,7 +403,7 @@ node tools/verify-share-repeat.mjs   # 连按分享都是分享画面上面的�
 node tools/verify-text-visible.mjs   # 没有被裁切、遮住或者太小的文字（4 个视口 × 2 种语言，216 项）
 node tools/verify-insets.mjs    # 过得了 15 Pro Max 的刘海和灵动岛（安全区 59/34，38 项）
 node tools/verify-3d.mjs        # WebGL 扭蛋机真的画出来了、抽奖短片（投币、蓄力、转盘、掉蛋、开蛋）、3D 专注模式、每台手机都放得下、减少动效、DOM 回退（47 项）
-node tools/verify-skins.mjs     # 点真正的设置皮肤按钮试遍七款皮肤、3D 配色实时跟着换、360° 拖动环绕、记住选择、英文标签（37 项）
+node tools/verify-skins.mjs     # 点真正的设置皮肤按钮试遍七款皮肤、3D 配色实时跟着换、360° 拖动环绕、记住选择、英文标签、机体套件（38 项）
 node tools/shoot-tiers.mjs      # 五个等级的结果卡；印章不会压住文字
 node tools/shoot-motion.mjs     # 抽奖各阶段和面板动画截图
 node tools/shoot-3d.mjs         # 3D 截图：主画面、转动、结果卡、各个面板

@@ -42,6 +42,11 @@ const SKINS = ['sweet', 'boyfriend', 'christmas', 'halloween', 'bloody', 'progra
 try {
   const page = await openPage(cdp, url + '/index.html', { width: 430, height: 932, scale: 2 });
   check('app and scene boot', await waitFor(page, 'typeof window.__loveGacha === "object" && typeof window.LoveGachaScene === "object"'));
+  /* Judge a first-time visitor: a reused Chrome profile keeps the previous
+     run's skin in localStorage. */
+  await evaluate(page, '(function () { try { localStorage.removeItem("loveGacha.state.v1"); } catch (e) {} return true; })()');
+  await page.send('Page.reload', { ignoreCache: true });
+  check('app and scene boot again after a clean save', await waitFor(page, 'typeof window.__loveGacha === "object" && typeof window.LoveGachaScene === "object"'));
   check('scene is WebGL', await waitFor(page, 'window.LoveGachaScene.kind === "webgl" && window.LoveGachaScene.active === true'));
   await evaluate(page, `new Promise(function (res) { setTimeout(function () { window.__loveGacha.closeSheet(); window.__loveGacha.setLang('zh'); res(true); }, 900); })`);
   await sleep(1200);

@@ -438,7 +438,7 @@ import * as THREE from '../vendor/three.module.min.js';
       for (var i = 0; i < capsules.length; i++) {
         var c = capsules[i];
         var dx = c.home.x - x, ddy = c.home.y - y, dz = c.home.z - z;
-        if (dx * dx + ddy * ddy + dz * dz < 0.3 * 0.3) { ok = false; break; }
+        if (dx * dx + ddy * ddy + dz * dz < (CAP_R * 2 + 0.012) * (CAP_R * 2 + 0.012)) { ok = false; break; }
       }
       if (!ok) continue;
       var tex = capsuleTextures[Math.floor(Math.random() * capsuleTextures.length)];
@@ -461,28 +461,14 @@ import * as THREE from '../vendor/three.module.min.js';
   }
   placeCapsules();
 
-  /* Floating 3D hearts around the cabinet */
-  var hearts = [];
+  /* Heart palette, kept for the draw film. The old free-floating hearts
+     were removed: they orbited across the cabinet. */
   var heartMats = [
     new THREE.MeshStandardMaterial({ color: 0xff5ea5, roughness: 0.22, metalness: 0.05, envMapIntensity: 1.0 }),
     new THREE.MeshStandardMaterial({ color: 0xffc247, roughness: 0.2, metalness: 0.55, envMapIntensity: 1.2 }),
     new THREE.MeshStandardMaterial({ color: 0x9a7bff, roughness: 0.24, metalness: 0.05, envMapIntensity: 1.0 }),
     new THREE.MeshStandardMaterial({ color: 0x46e0ba, roughness: 0.24, metalness: 0.05, envMapIntensity: 1.0 })
   ];
-  var heartSpecs = [
-    { angle: 0.5, radius: 1.42, y: 0.52, size: 0.2, z: 0.22, speed: 0.22, mat: 0 },
-    { angle: 1.9, radius: 1.45, y: -0.42, size: 0.17, z: -0.5, speed: -0.17, mat: 1 },
-    { angle: 3.0, radius: 1.4, y: 0.12, size: 0.15, z: 0.5, speed: 0.19, mat: 2 },
-    { angle: 4.1, radius: 1.42, y: -0.95, size: 0.18, z: 0.12, speed: -0.2, mat: 3 },
-    { angle: 5.2, radius: 1.4, y: 0.88, size: 0.13, z: -0.32, speed: 0.24, mat: 0 }
-  ];
-  heartSpecs.forEach(function (s, i) {
-    var mesh = new THREE.Mesh(makeHeartGeometry(s.size), heartMats[s.mat]);
-    mesh.castShadow = false;
-    root.add(mesh);
-    hearts.push(Object.assign({ mesh: mesh, phase: i * 1.3 }, s));
-  });
-
   /* Soft contact shadow under the cabinet */
   var ground = new THREE.Mesh(
     new THREE.PlaneGeometry(7, 7),
@@ -519,57 +505,318 @@ import * as THREE from '../vendor/three.module.min.js';
   rimLight.position.set(0, 2.6, -2.2);
   scene.add(rimLight);
 
-  /* ------------------------------------------------------- backdrop toys
-     A loose field of floating capsules, mini hearts, gem stars and donuts
-     around the cabinet. They live outside root so they stay put in the world
-     while the machine turns a full circle in focus mode. */
-  var backdropToys = [];
-  var backdropGroup = new THREE.Group();
-  scene.add(backdropGroup);
-  (function buildBackdrop() {
-    var starGeo = new THREE.OctahedronGeometry(0.15, 0);
-    var ringGeo = new THREE.TorusGeometry(0.18, 0.075, 12, 22);
-    var count = 14;
-    for (var i = 0; i < count; i++) {
-      var kind = i % 4; // 0 capsule, 1 mini heart, 2 gem star, 3 donut
-      var mesh;
-      if (kind === 0) {
-        var mat = new THREE.MeshStandardMaterial({ map: capsuleTextures[i % capsuleTextures.length], roughness: 0.3, metalness: 0.0, envMapIntensity: 0.9 });
-        mesh = new THREE.Mesh(new THREE.SphereGeometry(0.17 + (i % 3) * 0.035, 20, 14), mat);
-        mesh.userData.capsule = true;
-        mesh.userData.texIndex = i % capsuleTextures.length;
-      } else if (kind === 1) {
-        mesh = new THREE.Mesh(makeHeartGeometry(0.15 + (i % 2) * 0.04), heartMats[i % heartMats.length]);
-      } else if (kind === 2) {
-        mesh = new THREE.Mesh(starGeo, matGold);
-        mesh.scale.set(1, 1.35, 0.8);
-      } else {
-        mesh = new THREE.Mesh(ringGeo, i % 8 === 3 ? matDeep : matMint);
-      }
-      mesh.castShadow = false;
-      backdropGroup.add(mesh);
-      var phase = i * 2.39996;
-      backdropToys.push({
-        mesh: mesh,
-        kind: kind,
-        angle: (i / count) * Math.PI * 2 + 0.35,
-        radius: 1.7 + (i % 3) * 0.17,
-        y: -1.55 + ((i * 7) % count) / (count - 1) * 3.1,
-        speed: (i % 2 ? 1 : -1) * (0.055 + (i % 3) * 0.018),
-        phase: phase,
-        bob: 0.1 + (i % 3) * 0.04,
-        bobSpeed: 0.75 + (i % 4) * 0.17,
-        baseRotX: phase * 0.5,
-        baseRotY: phase,
-        spinY: 0.2 + (i % 3) * 0.12
-      });
-    }
-  })();
+  /* ============================================================ skin kits
+     Each skin does not just repaint the cabinet: the machine itself is
+     rebuilt with its own topper, knob and props. Everything is bolted to
+     the machine (or its dome), so no decoration can drift across it. */
 
-  /* Re-skin the whole scene: materials, lights, capsule wrappers, heart hues. */
+  var kitGroups = {};
+  var kitKnobs = {};
+  var kitTweens = [];
+  var kitsReady = false;
+  var kitMeshCount = 0;
+
+  function shapeFrom(pts) {
+    var s = new THREE.Shape();
+    s.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
+    s.closePath();
+    return s;
+  }
+  function starShape(outer, inner, points) {
+    var s = new THREE.Shape();
+    for (var i = 0; i < points * 2; i++) {
+      var r = i % 2 ? inner : outer;
+      var a = Math.PI / 2 + (i / (points * 2)) * Math.PI * 2;
+      var x = Math.cos(a) * r;
+      var y = Math.sin(a) * r;
+      if (i === 0) s.moveTo(x, y);
+      else s.lineTo(x, y);
+    }
+    s.closePath();
+    return s;
+  }
+  function extrudeFlat(shape, depth, material, bevel) {
+    var b = bevel || 0;
+    var geo = new THREE.ExtrudeGeometry(shape, {
+      depth: depth, steps: 1, bevelEnabled: b > 0,
+      bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 14
+    });
+    geo.translate(0, 0, -depth / 2);
+    var mesh = new THREE.Mesh(geo, material);
+    mesh.castShadow = false;
+    return mesh;
+  }
+  function ball(r, material, sx, sy, sz) {
+    var m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), material);
+    if (sx !== undefined) m.scale.set(sx, sy, sz);
+    return m;
+  }
+  function stick(r, h, material, seg) {
+    return new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg || 18), material);
+  }
+  function coneShape(r, h, seg, material) {
+    var m = new THREE.Mesh(new THREE.ConeGeometry(r, h, seg || 22), material);
+    m.castShadow = false;
+    return m;
+  }
+  function ringTorus(r, tube, material, arc) {
+    return new THREE.Mesh(new THREE.TorusGeometry(r, tube, 10, 30, arc || Math.PI * 2), material);
+  }
+  function localMat(hex, rough, metal) {
+    return new THREE.MeshStandardMaterial({ color: hex, roughness: rough === undefined ? 0.45 : rough, metalness: metal || 0, envMapIntensity: 0.7 });
+  }
+  function placed(mesh, x, y, z) {
+    mesh.position.set(x || 0, y || 0, z || 0);
+    return mesh;
+  }
+
+  /* Relaxation: keeps every capsule at least one diameter away from every
+     other capsule and inside the glass, every frame (18 tiny bodies). */
+  function settleCapsules() {
+    var minGap = CAP_R * 2 + 0.006;
+    var n = capsules.length;
+    for (var it = 0; it < 3; it++) {
+      for (var i = 0; i < n; i++) {
+        var a = capsules[i];
+        for (var j = i + 1; j < n; j++) {
+          var b = capsules[j];
+          var dx = b.px - a.px;
+          var dy = b.py - a.py;
+          var dz = b.pz - a.pz;
+          var d2 = dx * dx + dy * dy + dz * dz;
+          if (d2 >= minGap * minGap) continue;
+          var d = Math.sqrt(d2) || 0.0001;
+          var push = (minGap - d) / 2 / d;
+          var ux = dx * push;
+          var uy = dy * push;
+          var uz = dz * push;
+          a.px -= ux; a.py -= uy; a.pz -= uz;
+          b.px += ux; b.py += uy; b.pz += uz;
+        }
+      }
+      for (var k = 0; k < n; k++) {
+        var c = capsules[k];
+        var ry = c.py - DOME_Y;
+        if (ry > R_SAFE) { c.py = DOME_Y + R_SAFE; ry = R_SAFE; }
+        if (ry < -R_SAFE) { c.py = DOME_Y - R_SAFE; ry = -R_SAFE; }
+        var maxR = Math.sqrt(Math.max(0, R_SAFE * R_SAFE - ry * ry));
+        var rr = Math.hypot(c.px, c.pz);
+        if (rr > maxR && rr > 0.00001) {
+          var s = maxR / rr;
+          c.px *= s;
+          c.pz *= s;
+        }
+      }
+    }
+  }
+
+  function buildKits() {
+    kitsReady = true;
+    var group;
+    var tk;
+    var part;
+
+    function kitFor(name) {
+      var g = new THREE.Group();
+      g.visible = false;
+      bob.add(g);
+      kitGroups[name] = g;
+      return g;
+    }
+
+    /* ---------------------------------------------- sweet: candy parlour */
+    group = kitFor('sweet');
+    tk = new THREE.Group();
+    var bowL = ball(0.2, matDeep, 1, 0.66, 0.32); bowL.position.set(-0.19, 0.04, 0); bowL.rotation.z = 0.32;
+    var bowR = ball(0.2, matDeep, 1, 0.66, 0.32); bowR.position.set(0.19, 0.04, 0); bowR.rotation.z = -0.32;
+    var bowKnot = ball(0.075, matGold, 1, 1, 0.8); bowKnot.position.set(0, 0, 0.06);
+    var bowTl = roundedSlab(0.12, 0.28, 0.05, 0.05, 0.015, matDeep); bowTl.position.set(-0.1, -0.19, 0); bowTl.rotation.z = 0.24;
+    var bowTr = roundedSlab(0.12, 0.28, 0.05, 0.05, 0.015, matDeep); bowTr.position.set(0.1, -0.19, 0); bowTr.rotation.z = -0.24;
+    tk.add(bowL, bowR, bowKnot, bowTl, bowTr);
+    tk.position.set(0, 0.2, 1.19);
+    group.add(tk);
+    group.add(placed(stick(0.03, 0.14, matGold, 12), 0, 1.86, 0));
+    var heartFinial = new THREE.Mesh(makeHeartGeometry(0.115), matGold);
+    heartFinial.position.set(0, 2.02, 0);
+    group.add(heartFinial);
+    [[-1.0, 0.12, 0.8], [1.0, 0.12, 0.8], [-0.8, 0.1, 0.96], [0.8, 0.1, 0.96]].forEach(function (p) {
+      var dot = ball(0.052, matCream, 1, 1, 0.8);
+      dot.position.set(p[0], p[1], p[2]);
+      group.add(dot);
+    });
+
+    /* ------------------------------------------- boyfriend: star captain */
+    group = kitFor('boyfriend');
+    var topStar = extrudeFlat(starShape(0.235, 0.1, 5), 0.1, matGold, 0.035);
+    topStar.position.set(0, 2.04, 0);
+    group.add(topStar);
+    group.add(placed(stick(0.035, 0.16, matGold, 12), 0, 1.88, 0));
+    var padL = roundedSlab(0.46, 0.17, 0.6, 0.08, 0.02, matGold); padL.position.set(-1.0, 0.05, 0.24);
+    var padR = roundedSlab(0.46, 0.17, 0.6, 0.08, 0.02, matGold); padR.position.set(1.0, 0.05, 0.24);
+    group.add(padL, padR);
+    group.add(placed(roundedSlab(2.28, 0.07, 0.06, 0.03, 0.012, matGold), 0, -2.02, 0.95));
+    group.add(placed(roundedSlab(2.28, 0.07, 0.06, 0.03, 0.012, matCream), 0, -2.085, 0.95));
+    tk = new THREE.Group();
+    var starKnob = extrudeFlat(starShape(0.34, 0.15, 5), 0.09, matGold, 0.03); starKnob.position.z = 0.03;
+    var starCap = stick(0.075, 0.06, matCream, 18); starCap.rotation.x = Math.PI / 2; starCap.position.z = 0.1;
+    tk.add(starKnob, starCap);
+    tk.position.set(0, 0, 0.1);
+    kitKnobs.boyfriend = tk;
+    knob.add(tk);
+
+    /* ----------------------------------------------- christmas: santa's */
+    group = kitFor('christmas');
+    tk = new THREE.Group();
+    var hatBrim = ringTorus(0.33, 0.085, matCream); hatBrim.rotation.x = Math.PI / 2; tk.add(hatBrim);
+    var hatCone = coneShape(0.3, 0.5, 20, matDeep); hatCone.position.y = 0.25; tk.add(hatCone);
+    var hatPom = ball(0.105, matCream); hatPom.position.set(0.1, 0.5, 0); tk.add(hatPom);
+    tk.position.set(0, 1.735, 0.02);
+    tk.rotation.z = 0.16;
+    group.add(tk);
+    var ribV = roundedSlab(0.24, 0.44, 0.05, 0.06, 0.015, matCream); ribV.position.set(0, -2.14, 0.945); group.add(ribV);
+    var ribTop = roundedSlab(0.24, 0.05, 1.88, 0.06, 0.015, matCream); ribTop.position.set(0, -1.925, -0.02); group.add(ribTop);
+    tk = new THREE.Group();
+    var gbL = ball(0.16, matGold, 1, 0.62, 0.3); gbL.position.set(-0.16, 0.02, 0); gbL.rotation.z = 0.3;
+    var gbR = ball(0.16, matGold, 1, 0.62, 0.3); gbR.position.set(0.16, 0.02, 0); gbR.rotation.z = -0.3;
+    var gbK = ball(0.06, matCream); gbK.position.z = 0.05;
+    tk.add(gbL, gbR, gbK);
+    tk.position.set(0, -1.86, 0.98);
+    group.add(tk);
+
+    /* ------------------------------------------------ halloween: pumpkin */
+    group = kitFor('halloween');
+    var stemMat = localMat(0x2f8f3a, 0.6, 0.05);
+    var stem = stick(0.075, 0.26, stemMat, 12); stem.position.set(0, 1.94, 0); stem.rotation.z = 0.18; group.add(stem);
+    var leafMat = localMat(0x4fbf4a, 0.5, 0.05);
+    var leaf = ball(0.14, leafMat, 1.25, 0.2, 0.7); leaf.position.set(0.2, 1.9, 0.08); leaf.rotation.z = -0.3; group.add(leaf);
+    var faceMat = new THREE.MeshBasicMaterial({ color: 0x2a0d3a });
+    var triShape = shapeFrom([[-0.11, 0.1], [0.11, 0.1], [0, -0.1]]);
+    var eyeL = extrudeFlat(triShape, 0.05, faceMat, 0); eyeL.position.set(-0.36, 1.03, 1.085); eyeL.rotation.set(0, -0.34, 0.28); group.add(eyeL);
+    var eyeR = extrudeFlat(triShape, 0.05, faceMat, 0); eyeR.position.set(0.36, 1.03, 1.085); eyeR.rotation.set(0, 0.34, -0.28); group.add(eyeR);
+    var noseSh = extrudeFlat(shapeFrom([[-0.075, 0.08], [0.075, 0.08], [0, -0.06]]), 0.05, faceMat, 0); noseSh.position.set(0, 0.86, 1.2); group.add(noseSh);
+    var mouthPts = [[-0.35, 0.02], [-0.26, -0.04], [-0.18, 0.02], [-0.09, -0.05], [0, 0.02], [0.09, -0.05], [0.18, 0.02], [0.26, -0.04], [0.35, 0.02], [0.28, -0.16], [0.14, -0.2], [0, -0.22], [-0.14, -0.2], [-0.28, -0.16]];
+    var mouth = extrudeFlat(shapeFrom(mouthPts), 0.05, faceMat, 0); mouth.position.set(0, 0.88, 1.18); mouth.rotation.x = -0.12; group.add(mouth);
+    var wingA = shapeFrom([[0, 0.3], [0.3, 0.1], [0.02, -0.1]]);
+    var wingB = shapeFrom([[0, 0.12], [0.24, -0.1], [0.02, -0.28]]);
+    var wAL = extrudeFlat(wingA, 0.1, matDeep, 0.02); wAL.position.set(1.16, -0.55, 0.1); group.add(wAL);
+    var wBL = extrudeFlat(wingB, 0.1, matDeep, 0.02); wBL.position.set(1.16, -0.66, 0.1); group.add(wBL);
+    var wAR = extrudeFlat(wingA, 0.1, matDeep, 0.02); wAR.position.set(-1.16, -0.55, 0.1); wAR.rotation.y = Math.PI; group.add(wAR);
+    var wBR = extrudeFlat(wingB, 0.1, matDeep, 0.02); wBR.position.set(-1.16, -0.66, 0.1); wBR.rotation.y = Math.PI; group.add(wBR);
+
+    /* -------------------------------------------------- bloody: gothic */
+    group = kitFor('bloody');
+    var bloodMat = localMat(0xc20d24, 0.18, 0.15);
+    for (var s = 0; s < 8; s++) {
+      var sa = (s / 8) * Math.PI * 2;
+      var spikeR = 0.46;
+      var spikeY = DOME_Y + Math.sqrt(DOME_R * DOME_R - spikeR * spikeR);
+      var sp = coneShape(0.07, 0.34 - (s % 2) * 0.08, 10, s % 2 ? matGold : matDark);
+      sp.position.set(Math.cos(sa) * spikeR, spikeY + 0.1, Math.sin(sa) * spikeR);
+      group.add(sp);
+    }
+    var dropTip = coneShape(0.1, 0.24, 16, bloodMat); dropTip.rotation.z = Math.PI; dropTip.position.set(0, 2.02, 0); group.add(dropTip);
+    group.add(placed(ball(0.1, bloodMat), 0, 1.92, 0));
+    function bloodDrip(x, len) {
+      var d = new THREE.Group();
+      var dStem = stick(0.036, len, bloodMat, 10); dStem.position.y = -len / 2;
+      var dBead = ball(0.052, bloodMat); dBead.position.y = -len;
+      d.add(dStem, dBead);
+      d.position.set(x, 0.09, Math.sqrt(Math.max(0.02, 1.16 * 1.16 - x * x)));
+      return d;
+    }
+    group.add(bloodDrip(-0.62, 0.3), bloodDrip(0.42, 0.22), bloodDrip(0.82, 0.35));
+    var fangL = coneShape(0.065, 0.16, 8, matCream); fangL.rotation.z = Math.PI; fangL.position.set(-0.24, -1.57, 0.94); group.add(fangL);
+    var fangR = coneShape(0.065, 0.16, 8, matCream); fangR.rotation.z = Math.PI; fangR.position.set(0.24, -1.57, 0.94); group.add(fangR);
+
+    /* -------------------------------------- programmer: the office dog */
+    group = kitFor('programmer');
+    var tongueMat = localMat(0xff7d9a, 0.35, 0);
+    tk = new THREE.Group();
+    part = ball(0.25, matCream, 1.15, 0.95, 0.95); tk.add(part);
+    part = ball(0.13, matCream, 1.25, 0.85, 1.05); part.position.set(0, -0.07, 0.2); tk.add(part);
+    part = ball(0.06, matDark, 1.15, 0.85, 0.9); part.position.set(0, -0.03, 0.325); tk.add(part);
+    part = ball(0.038, matDark); part.position.set(-0.095, 0.06, 0.205); tk.add(part);
+    part = ball(0.038, matDark); part.position.set(0.095, 0.06, 0.205); tk.add(part);
+    part = ball(0.05, tongueMat, 0.9, 0.75, 1.3); part.position.set(0, -0.14, 0.26); part.rotation.x = 0.5; tk.add(part);
+    part = ball(0.1, matDeep, 0.55, 1.55, 0.7); part.position.set(-0.24, 0.02, -0.02); part.rotation.z = 0.45; tk.add(part);
+    part = ball(0.1, matDeep, 0.55, 1.55, 0.7); part.position.set(0.24, 0.02, -0.02); part.rotation.z = -0.45; tk.add(part);
+    tk.position.set(0, 2.0, 0.05);
+    group.add(tk);
+    var dogTail = ringTorus(0.2, 0.065, matDeep, Math.PI * 1.25);
+    dogTail.position.set(1.2, -1.35, 0.1);
+    dogTail.rotation.set(0.3, 0.4, -0.5);
+    group.add(dogTail);
+    group.add(placed(ball(0.07, matDeep), 1.36, -1.17, 0.15));
+    kitTweens.push({ obj: dogTail, fn: function (t) { dogTail.rotation.z = -0.5 + Math.sin(t * 5) * 0.15; } });
+    var cols = [-0.78, -0.52, -0.26, 0, 0.26, 0.52, 0.78];
+    for (var kk = 0; kk < cols.length; kk++) {
+      var keyM = roundedSlab(0.2, 0.11, 0.05, 0.035, 0.012, kk % 2 ? matCream : matDeep);
+      keyM.position.set(cols[kk], -2.12, 0.94);
+      group.add(keyM);
+    }
+    tk = new THREE.Group();
+    var padDog = ball(0.17, matCream, 1.02, 0.9, 0.42); tk.add(padDog);
+    [[-0.16, 0.15], [-0.055, 0.21], [0.055, 0.21], [0.16, 0.15]].forEach(function (p) {
+      var toe = ball(0.06, matCream, 0.95, 1.05, 0.5); toe.position.set(p[0], p[1], 0); tk.add(toe);
+    });
+    tk.position.set(0, -0.02, 0.19);
+    kitKnobs.programmer = tk;
+    knob.add(tk);
+
+    /* ----------------------------------------------------- cat: the purr */
+    group = kitFor('cat');
+    function catEar(x) {
+      var outer = coneShape(0.2, 0.42, 4, matBody);
+      outer.scale.set(1, 1, 0.55);
+      var inner = coneShape(0.11, 0.26, 4, matMint);
+      inner.scale.set(1, 1, 0.3);
+      inner.position.set(0, 0, 0.075);
+      outer.add(inner);
+      outer.position.set(x, 1.84, 0);
+      outer.rotation.z = x < 0 ? 0.16 : -0.16;
+      return outer;
+    }
+    group.add(catEar(-0.56), catEar(0.56));
+    var whiskMat = matCream;
+    function whisker(x, y, rz) {
+      var w = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.026, 0.026), whiskMat);
+      w.position.set(x, y, 0.87);
+      w.rotation.z = rz;
+      return w;
+    }
+    group.add(whisker(-0.95, 0.1, 0.14), whisker(-0.98, 0.02, -0.02), whisker(-0.95, -0.06, -0.18));
+    group.add(whisker(0.95, 0.1, -0.14), whisker(0.98, 0.02, 0.02), whisker(0.95, -0.06, 0.18));
+    var catTail = ringTorus(0.22, 0.07, matBody, Math.PI * 1.35);
+    catTail.position.set(1.27, -2.03, 0.28);
+    catTail.rotation.set(0.2, 0.5, 0.9);
+    group.add(catTail);
+    group.add(placed(ball(0.08, matCream), 1.36, -1.87, 0.4));
+    kitTweens.push({ obj: catTail, fn: function (t) { catTail.rotation.z = 0.9 + Math.sin(t * 2.4) * 0.12; } });
+    tk = new THREE.Group();
+    var padCat = ball(0.17, matCream, 1.02, 0.9, 0.42); tk.add(padCat);
+    [[-0.16, 0.15], [-0.055, 0.21], [0.055, 0.21], [0.16, 0.15]].forEach(function (p) {
+      var toeC = ball(0.06, matMint, 0.95, 1.05, 0.5); toeC.position.set(p[0], p[1], 0); tk.add(toeC);
+    });
+    tk.position.set(0, -0.02, 0.19);
+    kitKnobs.cat = tk;
+    knob.add(tk);
+
+    kitMeshCount = 0;
+    Object.keys(kitGroups).forEach(function (k) {
+      kitGroups[k].traverse(function (o) { if (o.isMesh) kitMeshCount++; });
+    });
+    Object.keys(kitKnobs).forEach(function (k) {
+      kitKnobs[k].traverse(function (o) { if (o.isMesh) kitMeshCount++; });
+    });
+  }
+
+  /* Re-skin the whole scene: materials, lights, capsule wrappers and the
+     matching machine kit (topper, knob, props) for each skin. */
   function applyTheme(name) {
     var t = THEMES[name] || THEMES.sweet;
     currentSkin = THEMES[name] ? name : 'sweet';
+    if (!kitsReady) buildKits();
     matBody.color.setHex(t.body);
     matDeep.color.setHex(t.deep);
     matCream.color.setHex(t.cream);
@@ -587,15 +834,16 @@ import * as THREE from '../vendor/three.module.min.js';
       capsules[i].mesh.material.map = capsuleTextures[i % capsuleTextures.length];
       capsules[i].mesh.material.needsUpdate = true;
     }
-    for (var b = 0; b < backdropToys.length; b++) {
-      var toy = backdropToys[b];
-      if (toy.mesh.userData && toy.mesh.userData.capsule) {
-        toy.mesh.material.map = capsuleTextures[(b + 3) % capsuleTextures.length];
-        toy.mesh.material.needsUpdate = true;
-      }
-    }
+    for (var k in kitGroups) kitGroups[k].visible = (k === currentSkin);
+    for (var kk in kitKnobs) kitKnobs[kk].visible = (kk === currentSkin);
+    var roundKnob = currentSkin === 'sweet' || currentSkin === 'christmas' || currentSkin === 'halloween' || currentSkin === 'bloody';
+    handleA.visible = roundKnob;
+    handleB.visible = roundKnob;
+    knobCap.visible = roundKnob;
+    knobDisc.visible = currentSkin !== 'boyfriend';
     if (!running) renderOnce(performance.now());
   }
+
 
   /* ================================================================ draw show
      A tiny film for every lucky draw: a coin drops into the slot, the crank
@@ -1160,7 +1408,7 @@ import * as THREE from '../vendor/three.module.min.js';
     camera.aspect = aspect;
 
     var vfov = THREE.MathUtils.degToRad(30);
-    var halfH = 2.18;
+    var halfH = 2.36;
     var halfW = 1.62;
     var byHeight = halfH / Math.tan(vfov / 2);
     var byWidth = halfW / (Math.tan(vfov / 2) * aspect);
@@ -1338,7 +1586,9 @@ import * as THREE from '../vendor/three.module.min.js';
     /* Knob turning */
     knob.rotation.z += dt * (0.25 + spin * 16 + charge * 4.5);
 
-    /* Capsules: home pile + churn when charged/spinning */
+    /* Capsules: home pile + churn when charged or spinning. Each frame the
+       pile is proposed, then relaxed by settleCapsules so no two capsules
+       share space and none can pierce the dome. */
     for (var i = 0; i < capsules.length; i++) {
       var c = capsules[i];
       var ang = c.angle + t * (0.05 * c.speed + spin * (2.6 * c.speed + 1.4));
@@ -1347,32 +1597,22 @@ import * as THREE from '../vendor/three.module.min.js';
       var dy = y - DOME_Y;
       var maxR = Math.sqrt(Math.max(0, R_SAFE * R_SAFE - dy * dy));
       var rad = Math.min(maxR, Math.max(0, c.radius + spin * Math.sin(t * 5.5 + c.phase) * 0.1 + charge * Math.sin(t * 26 + c.phase) * 0.012));
-      c.mesh.position.set(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
+      c.px = Math.cos(ang) * rad;
+      c.py = y;
+      c.pz = Math.sin(ang) * rad;
       c.mesh.rotation.x += dt * (c.spin * 0.35 + spin * c.spin * 5.5);
       c.mesh.rotation.y += dt * (c.spin * 0.25 + spin * c.spin * 4.2 + charge * 0.4);
     }
-
-    /* Hearts orbit and bob */
-    for (var h = 0; h < hearts.length; h++) {
-      var hh = hearts[h];
-      var a = hh.angle + t * hh.speed + spin * Math.sin(t * 3 + hh.phase) * 0.1;
-      hh.mesh.position.set(Math.cos(a) * hh.radius, hh.y + Math.sin(t * 1.3 + hh.phase) * 0.1 + spin * Math.sin(t * 9 + hh.phase) * 0.16 + charge * Math.sin(t * 22 + hh.phase) * 0.04, Math.sin(a) * hh.radius * 0.6 + hh.z);
-      hh.mesh.rotation.y = t * 0.7 + hh.phase;
-      hh.mesh.rotation.z = Math.sin(t * 1.1 + hh.phase) * 0.35 + spin * Math.sin(t * 12 + hh.phase) * 0.25;
+    settleCapsules();
+    for (var wi = 0; wi < capsules.length; wi++) {
+      capsules[wi].mesh.position.set(capsules[wi].px, capsules[wi].py, capsules[wi].pz);
     }
+    for (var ti = 0; ti < kitTweens.length; ti++) kitTweens[ti].fn(t);
 
-    /* Backdrop toys: a carousel of capsules, hearts and gems around the cabinet */
-    for (var b = 0; b < backdropToys.length; b++) {
-      var bt = backdropToys[b];
-      var ba = bt.angle + t * bt.speed;
-      bt.mesh.position.set(Math.cos(ba) * bt.radius, bt.y + Math.sin(t * bt.bobSpeed + bt.phase) * bt.bob, Math.sin(ba) * bt.radius * 0.62 - 0.35);
-      bt.mesh.rotation.y = bt.baseRotY + t * bt.spinY;
-      bt.mesh.rotation.x = bt.baseRotX + Math.sin(t * 0.6 + bt.phase) * 0.3;
-    }
-
-    /* Draw film: coin → capsule → cracking open, plus drifting particles */
+    /* Draw film: coin to capsule to cracking open, plus drifting particles */
     drawUpdate(dt, t);
     drawParticles(dt, t);
+
 
     /* Camera: gentle 3D-view blend plus a tiny kick on big moments */
     viewBlend += ((viewing ? 1 : 0) - viewBlend) * Math.min(1, dt * 4.5);
@@ -1395,20 +1635,12 @@ import * as THREE from '../vendor/three.module.min.js';
     domeGroup.scale.set(1, 1, 1);
     for (var i = 0; i < capsules.length; i++) {
       var c = capsules[i];
-      c.mesh.position.copy(c.home);
+      c.px = c.home.x; c.py = c.home.y; c.pz = c.home.z;
     }
-    for (var h = 0; h < hearts.length; h++) {
-      var hh = hearts[h];
-      var a = hh.angle + clock * hh.speed;
-      hh.mesh.position.set(Math.cos(a) * hh.radius, hh.y + Math.sin(clock * 1.3 + hh.phase) * 0.1, Math.sin(a) * hh.radius * 0.6 + hh.z);
-      hh.mesh.rotation.y = clock * 0.7 + hh.phase;
-    }
-    for (var b2 = 0; b2 < backdropToys.length; b2++) {
-      var bt2 = backdropToys[b2];
-      var ba2 = bt2.angle + clock * bt2.speed;
-      bt2.mesh.position.set(Math.cos(ba2) * bt2.radius, bt2.y + Math.sin(clock * bt2.bobSpeed + bt2.phase) * bt2.bob, Math.sin(ba2) * bt2.radius * 0.62 - 0.35);
-      bt2.mesh.rotation.y = bt2.baseRotY + clock * bt2.spinY;
-      bt2.mesh.rotation.x = bt2.baseRotX + Math.sin(clock * 0.6 + bt2.phase) * 0.3;
+    settleCapsules();
+    for (var j = 0; j < capsules.length; j++) {
+      var cj = capsules[j];
+      cj.mesh.position.set(cj.px, cj.py, cj.pz);
     }
     renderer.render(scene, camera);
   }
@@ -1515,7 +1747,7 @@ import * as THREE from '../vendor/three.module.min.js';
       renderOnce(performance.now());
     },
     orbit: function () { return { yaw: orbit.yaw, targetYaw: orbit.targetYaw, pitch: orbit.pitch, targetPitch: orbit.targetPitch, viewing: viewing, dragging: orbit.dragging }; },
-    backdropCount: function () { return backdropToys.length; },
+    backdropCount: function () { return kitMeshCount; },
     phase: function () { return draw.phase; },
     phaseInfo: function () {
       return { phase: draw.phase, tier: draw.tier, camKick: camKick, exposure: renderer.toneMappingExposure,
