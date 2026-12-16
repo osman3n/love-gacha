@@ -136,6 +136,7 @@ node tools/shoot-play3d.mjs     # the 3D draw film, the focused 3D view and the 
 node tools/shoot-banner.mjs after  # top banner, two languages, three widths
 node tools/verify-lang-live-repaint.mjs  # open sheets repaint when the language switches
 node tools/verify-live-final.mjs         # deployed site: both languages + a real spin
+node tools/verify-live-skins.mjs         # deployed site: seven skins through the settings chips, 360° drag view (11 checks)
 ```
 
 `tools/harness.mjs` is a zero-dependency static server plus a CDP client. The scripts drive headless Chrome against the real page, assert that nothing overflows and each flow works, and write screenshots to `.tmp/shots/`.
@@ -272,6 +273,7 @@ node tools/shoot-play3d.mjs     # 3D 抽獎短片、3D 專注模式同英文畫�
 node tools/shoot-banner.mjs after  # 頂部橫幅，兩種語言、三種闊度
 node tools/verify-lang-live-repaint.mjs  # 切換語言時已打開嘅面板會即時重繪
 node tools/verify-live-final.mjs         # 線上站：兩種語言首頁 + 真實抽獎
+node tools/verify-live-skins.mjs         # 線上站：用設定皮膚掣試七款皮膚、360° 拖動睇（11 項）
 ```
 
 `tools/harness.mjs` 係一個零依賴嘅靜態伺服器加 CDP 客戶端。腳本用無頭 Chrome 真係跑嗰個頁面，驗證唔會溢出、每條流程行得通，並將截圖寫入 `.tmp/shots/`。
@@ -408,6 +410,7 @@ node tools/shoot-play3d.mjs     # 3D 抽奖短片、3D 专注模式和英文画�
 node tools/shoot-banner.mjs after  # 顶部横幅，两种语言、三种宽度
 node tools/verify-lang-live-repaint.mjs  # 切换语言时已打开的面板会即时重绘
 node tools/verify-live-final.mjs         # 线上站：两种语言首页 + 真实抽奖
+node tools/verify-live-skins.mjs         # 线上站：用设置皮肤按钮试七款皮肤、360° 拖动查看（11 项）
 ```
 
 `tools/harness.mjs` 是一个零依赖的静态服务器加 CDP 客户端。脚本用无头 Chrome 真跑那个页面，验证不会溢出、每条流程走得通，并把截图写到 `.tmp/shots/`。

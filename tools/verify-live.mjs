@@ -45,7 +45,14 @@ try {
   await evaluate(page, `(function(){ var c=document.querySelector('#welcomeBody .mini-card'); if(c) c.click(); return true; })()`);
   await sleep(600);
   await evaluate(page, `document.getElementById('btnSpin').click(); true`);
-  await sleep(3200);
+  // The 3D draw film (coin, charge, reel, eject, open) takes a few seconds, so
+  // wait for the reveal to actually open instead of guessing a delay.
+  let opened = false;
+  for (let i = 0; i < 80 && !opened; i++) {
+    await sleep(200);
+    try { opened = await evaluate(page, `document.getElementById('reveal').classList.contains('is-open')`); } catch (e) { /* keep polling */ }
+  }
+  await sleep(500);
   const spun = await evaluate(page, `(function(){
     var r = document.getElementById('reveal');
     var card = document.getElementById('card').getBoundingClientRect();
