@@ -371,6 +371,54 @@ import * as THREE from '../vendor/three.module.min.js';
     ['#ffd166', '#ff7a1a']
   ];
   var capsuleTextures = PAIRS.map(function (p) { return capsuleTexture(p[0], p[1]); });
+
+  /* ------------------------------------------------------------ 3D themes
+     One palette per skin: cabinet colours, light, capsule wrapper pairs. */
+  var THEMES = {
+    sweet: {
+      body: 0xff86b5, deep: 0xef4f8c, cream: 0xfff3dd, gold: 0xffc247, mint: 0x36d9b7, dark: 0x2a1730, glass: 0xe6f7ff,
+      hearts: [0xff5ea5, 0xffc247, 0x9a7bff, 0x46e0ba],
+      hemiSky: 0xfff6ea, hemiGround: 0xffc4d6, fill: 0xaeeaff, rim: 0xffe0a8,
+      capsules: PAIRS
+    },
+    boyfriend: {
+      body: 0x4f8cff, deep: 0x2256c8, cream: 0xeaf1ff, gold: 0xffd35a, mint: 0x35e0c8, dark: 0x0b1530, glass: 0xdff0ff,
+      hearts: [0x5ab0ff, 0xffd35a, 0x9d8cff, 0x35e0c8],
+      hemiSky: 0xdbe9ff, hemiGround: 0x5679c9, fill: 0x8fd6ff, rim: 0xffe2a0,
+      capsules: [['#5ab0ff', '#ffd35a'], ['#7dffd9', '#2bd4b0'], ['#dbe9ff', '#7ab7ff'], ['#b0a2ff', '#6d5cff'], ['#ffe27a', '#ffb020'], ['#c9a7ff', '#8f66ff'], ['#ff8f7a', '#ff4f6e'], ['#ffffff', '#ffe0ef'], ['#9be8ff', '#3fb8ff'], ['#ffd166', '#ff7a1a']]
+    },
+    christmas: {
+      body: 0xe0453e, deep: 0xa51f2b, cream: 0xfff4e6, gold: 0xffd05a, mint: 0x1faf7a, dark: 0x221010, glass: 0xeafaff,
+      hearts: [0xff5a52, 0xffd05a, 0x3ccf8e, 0xf6f1e6],
+      hemiSky: 0xfff2dd, hemiGround: 0xd58a8a, fill: 0xa9f0d0, rim: 0xffd89c,
+      capsules: [['#e8473f', '#1faf7a'], ['#ffd05a', '#e8473f'], ['#fff5e8', '#e8473f'], ['#1faf7a', '#0c6b46'], ['#ffd05a', '#ff5a3c'], ['#b9f6e6', '#1faf7a'], ['#ffffff', '#ffe0e0'], ['#9ce3c2', '#2bd4b0'], ['#ffb347', '#ff6b35'], ['#d1f5a8', '#4ec27a']]
+    },
+    halloween: {
+      body: 0xff8a2b, deep: 0x7b2d9f, cream: 0xfff2d6, gold: 0xffd05a, mint: 0x6fe07d, dark: 0x1a0b26, glass: 0xe9e1ff,
+      hearts: [0xff8a2b, 0xffd05a, 0x9d5cff, 0x7cf0a1],
+      hemiSky: 0xf5e8ff, hemiGround: 0x8a5fbf, fill: 0xb28cff, rim: 0xffb763,
+      capsules: [['#ff8a2b', '#7b2d9f'], ['#7cf0a1', '#2ea35a'], ['#ffd05a', '#ff8a2b'], ['#a06bff', '#5a2ea6'], ['#ffe9b0', '#ffb020'], ['#ff9ad1', '#d34f9c'], ['#b9f6e6', '#36d9b7'], ['#ffffff', '#f0d8ff'], ['#d9d2ff', '#8b62ff'], ['#ffb347', '#ff7a1a']]
+    },
+    bloody: {
+      body: 0xd61b2f, deep: 0x6d0a16, cream: 0xf3e4da, gold: 0xc9b9a8, mint: 0x8f1622, dark: 0x1a0407, glass: 0xffd9d9,
+      hearts: [0xff3344, 0xd9c5b3, 0x7a1020, 0xff7a7a],
+      hemiSky: 0xffe9e4, hemiGround: 0x9a2a35, fill: 0xff7d7d, rim: 0xff8f8f,
+      capsules: [['#e02536', '#5c0810'], ['#ff8a8a', '#b7122a'], ['#f3e4da', '#c9b9a8'], ['#a31b2c', '#520613'], ['#ffd7c9', '#ff6a78'], ['#eab6b0', '#9f4c54'], ['#ff5a5a', '#c20d22'], ['#ffffff', '#f5d6d6'], ['#d54a50', '#7a0d1a'], ['#ffb1a0', '#e03f4a']]
+    },
+    programmer: {
+      body: 0x2f8f6b, deep: 0x145a43, cream: 0xe9f6dc, gold: 0xffcc33, mint: 0x8dff5c, dark: 0x08130d, glass: 0xd8ffe6,
+      hearts: [0x7dff5c, 0xffcc33, 0x33d6c4, 0xc6ffb0],
+      hemiSky: 0xd9ffe9, hemiGround: 0x3a6b56, fill: 0x7dffab, rim: 0xb7ff8a,
+      capsules: [['#7dff5c', '#0f8a45'], ['#33d6c4', '#0a7a6b'], ['#ffcc33', '#ff8a00'], ['#b9f6e6', '#2bd4b0'], ['#d9ffd0', '#4ec27a'], ['#7dffd0', '#1faf7a'], ['#c9ff7a', '#3da82b'], ['#ffffff', '#c8ffd8'], ['#9dffc8', '#35e0c8'], ['#ffe27a', '#ffb020']]
+    },
+    cat: {
+      body: 0xffb38a, deep: 0xc26b4d, cream: 0xfff6e8, gold: 0xffcb63, mint: 0xf6c6d3, dark: 0x4a2a1e, glass: 0xdff4f9,
+      hearts: [0xff91a8, 0xffcb63, 0xb98a66, 0xf6c6d3],
+      hemiSky: 0xfff5e2, hemiGround: 0xffcbb5, fill: 0xc8f0ff, rim: 0xffe8c4,
+      capsules: [['#ff91a8', '#ffd166'], ['#ffd8bd', '#f3b28e'], ['#ffe9b0', '#ffb85c'], ['#c8f0ff', '#7ab7ff'], ['#ffb3c8', '#ff7a9a'], ['#d9b99a', '#a06b4a'], ['#fff3e0', '#ffc7a6'], ['#ffffff', '#ffe6d2'], ['#ffc38f', '#e58c5e'], ['#ffe27a', '#ffb020']]
+    }
+  };
+  var currentSkin = 'sweet';
   var CAP_N = 18;
   var CAP_R = 0.165;
   var capsules = [];
@@ -470,6 +518,84 @@ import * as THREE from '../vendor/three.module.min.js';
   var rimLight = new THREE.PointLight(0xffe0a8, 16, 12, 2);
   rimLight.position.set(0, 2.6, -2.2);
   scene.add(rimLight);
+
+  /* ------------------------------------------------------- backdrop toys
+     A loose field of floating capsules, mini hearts, gem stars and donuts
+     around the cabinet. They live outside root so they stay put in the world
+     while the machine turns a full circle in focus mode. */
+  var backdropToys = [];
+  var backdropGroup = new THREE.Group();
+  scene.add(backdropGroup);
+  (function buildBackdrop() {
+    var starGeo = new THREE.OctahedronGeometry(0.15, 0);
+    var ringGeo = new THREE.TorusGeometry(0.18, 0.075, 12, 22);
+    var count = 14;
+    for (var i = 0; i < count; i++) {
+      var kind = i % 4; // 0 capsule, 1 mini heart, 2 gem star, 3 donut
+      var mesh;
+      if (kind === 0) {
+        var mat = new THREE.MeshStandardMaterial({ map: capsuleTextures[i % capsuleTextures.length], roughness: 0.3, metalness: 0.0, envMapIntensity: 0.9 });
+        mesh = new THREE.Mesh(new THREE.SphereGeometry(0.17 + (i % 3) * 0.035, 20, 14), mat);
+        mesh.userData.capsule = true;
+        mesh.userData.texIndex = i % capsuleTextures.length;
+      } else if (kind === 1) {
+        mesh = new THREE.Mesh(makeHeartGeometry(0.15 + (i % 2) * 0.04), heartMats[i % heartMats.length]);
+      } else if (kind === 2) {
+        mesh = new THREE.Mesh(starGeo, matGold);
+        mesh.scale.set(1, 1.35, 0.8);
+      } else {
+        mesh = new THREE.Mesh(ringGeo, i % 8 === 3 ? matDeep : matMint);
+      }
+      mesh.castShadow = false;
+      backdropGroup.add(mesh);
+      var phase = i * 2.39996;
+      backdropToys.push({
+        mesh: mesh,
+        kind: kind,
+        angle: (i / count) * Math.PI * 2 + 0.35,
+        radius: 1.7 + (i % 3) * 0.17,
+        y: -1.55 + ((i * 7) % count) / (count - 1) * 3.1,
+        speed: (i % 2 ? 1 : -1) * (0.055 + (i % 3) * 0.018),
+        phase: phase,
+        bob: 0.1 + (i % 3) * 0.04,
+        bobSpeed: 0.75 + (i % 4) * 0.17,
+        baseRotX: phase * 0.5,
+        baseRotY: phase,
+        spinY: 0.2 + (i % 3) * 0.12
+      });
+    }
+  })();
+
+  /* Re-skin the whole scene: materials, lights, capsule wrappers, heart hues. */
+  function applyTheme(name) {
+    var t = THEMES[name] || THEMES.sweet;
+    currentSkin = THEMES[name] ? name : 'sweet';
+    matBody.color.setHex(t.body);
+    matDeep.color.setHex(t.deep);
+    matCream.color.setHex(t.cream);
+    matGold.color.setHex(t.gold);
+    matMint.color.setHex(t.mint);
+    matDark.color.setHex(t.dark);
+    matGlass.color.setHex(t.glass);
+    hemi.color.setHex(t.hemiSky);
+    hemi.groundColor.setHex(t.hemiGround);
+    fill.color.setHex(t.fill);
+    rimLight.color.setHex(t.rim);
+    heartMats.forEach(function (m, i) { m.color.setHex(t.hearts[i % t.hearts.length]); });
+    capsuleTextures = t.capsules.map(function (p) { return capsuleTexture(p[0], p[1]); });
+    for (var i = 0; i < capsules.length; i++) {
+      capsules[i].mesh.material.map = capsuleTextures[i % capsuleTextures.length];
+      capsules[i].mesh.material.needsUpdate = true;
+    }
+    for (var b = 0; b < backdropToys.length; b++) {
+      var toy = backdropToys[b];
+      if (toy.mesh.userData && toy.mesh.userData.capsule) {
+        toy.mesh.material.map = capsuleTextures[(b + 3) % capsuleTextures.length];
+        toy.mesh.material.needsUpdate = true;
+      }
+    }
+    if (!running) renderOnce(performance.now());
+  }
 
   /* ================================================================ draw show
      A tiny film for every lucky draw: a coin drops into the slot, the crank
@@ -1073,6 +1199,44 @@ import * as THREE from '../vendor/three.module.min.js';
   window.addEventListener('pointercancel', resetPointer, { passive: true });
   window.addEventListener('blur', resetPointer);
 
+  /* ---------------------------------------------------------- 360° orbit
+     In focus mode the cabinet is a turntable: drag anywhere on the canvas
+     to turn it around (yaw is unbounded), or tilt it up / down a little.
+     When the player lets go it keeps drifting slowly until they drag again. */
+  var orbit = { yaw: 0, pitch: 0, targetYaw: 0, targetPitch: 0, dragging: false, lastX: 0, lastY: 0 };
+  function wrapAngle(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
+  canvas.addEventListener('pointerdown', function (ev) {
+    if (!viewing) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    orbit.dragging = true;
+    orbit.lastX = ev.clientX;
+    orbit.lastY = ev.clientY;
+    try { canvas.setPointerCapture(ev.pointerId); } catch (err) { /* noop */ }
+    if (ev.cancelable) ev.preventDefault();
+  });
+  canvas.addEventListener('pointermove', function (ev) {
+    if (!orbit.dragging) return;
+    var dx = ev.clientX - orbit.lastX;
+    var dy = ev.clientY - orbit.lastY;
+    orbit.lastX = ev.clientX;
+    orbit.lastY = ev.clientY;
+    orbit.targetYaw += dx * 0.0125;
+    orbit.targetPitch = Math.max(-0.5, Math.min(0.72, orbit.targetPitch + dy * 0.006));
+    if (isReduced()) {
+      orbit.yaw = orbit.targetYaw;
+      orbit.pitch = orbit.targetPitch;
+      renderOnce(performance.now());
+    }
+    if (ev.cancelable) ev.preventDefault();
+  });
+  function endOrbit(ev) {
+    if (!orbit.dragging) return;
+    orbit.dragging = false;
+    try { canvas.releasePointerCapture(ev.pointerId); } catch (err) { /* noop */ }
+  }
+  canvas.addEventListener('pointerup', endOrbit);
+  canvas.addEventListener('pointercancel', endOrbit);
+
   /* ------------------------------------------------------------ spin state */
 
   var charging = false;
@@ -1147,11 +1311,23 @@ import * as THREE from '../vendor/three.module.min.js';
     smooth.x += (pointer.x - smooth.x) * Math.min(1, dt * 4);
     smooth.y += (pointer.y - smooth.y) * Math.min(1, dt * 4);
 
+    /* Turntable while viewing; eases back to centre when leaving focus. */
+    if (viewing) {
+      if (!orbit.dragging && !isReduced()) orbit.targetYaw += dt * 0.16;
+      var kOrbit = Math.min(1, dt * 9);
+      orbit.yaw += (orbit.targetYaw - orbit.yaw) * kOrbit;
+      orbit.pitch += (orbit.targetPitch - orbit.pitch) * kOrbit;
+    } else {
+      var kBack = Math.min(1, dt * 5);
+      orbit.yaw += (0 - orbit.yaw) * kBack;
+      orbit.pitch += (0 - orbit.pitch) * kBack;
+    }
+
     /* Idle life + charge tremble + spin rock */
     var baseBobY = 0.265;
     root.position.y = baseBobY + Math.sin(t * 1.15) * 0.035 + Math.sin(t * 27) * 0.014 * charge + Math.sin(t * 19) * 0.022 * spin;
-    root.rotation.y = smooth.x * (0.24 + 0.68 * viewBlend) + Math.sin(t * 0.55) * 0.025 * (1 - viewBlend) + Math.sin(t * 0.35) * 0.12 * viewBlend + Math.sin(t * 11) * 0.045 * spin;
-    root.rotation.x = smooth.y * 0.07 + Math.sin(t * 0.9) * 0.012 - 0.04 * charge;
+    root.rotation.y = (smooth.x * 0.24 + Math.sin(t * 0.55) * 0.025) * (1 - viewBlend) + (orbit.yaw + Math.sin(t * 0.35) * 0.12 + Math.sin(t * 0.6) * 0.03) * viewBlend + Math.sin(t * 11) * 0.045 * spin;
+    root.rotation.x = (smooth.y * 0.07 + Math.sin(t * 0.9) * 0.012 - 0.04 * charge) * (1 - viewBlend) + (orbit.pitch + Math.sin(t * 0.5) * 0.02) * viewBlend;
     root.rotation.z = Math.sin(t * 0.8) * 0.012 + Math.sin(t * 15) * 0.03 * spin + Math.sin(t * 30) * 0.012 * charge;
     bob.position.y = spin * Math.sin(t * 22) * 0.012;
 
@@ -1185,6 +1361,15 @@ import * as THREE from '../vendor/three.module.min.js';
       hh.mesh.rotation.z = Math.sin(t * 1.1 + hh.phase) * 0.35 + spin * Math.sin(t * 12 + hh.phase) * 0.25;
     }
 
+    /* Backdrop toys: a carousel of capsules, hearts and gems around the cabinet */
+    for (var b = 0; b < backdropToys.length; b++) {
+      var bt = backdropToys[b];
+      var ba = bt.angle + t * bt.speed;
+      bt.mesh.position.set(Math.cos(ba) * bt.radius, bt.y + Math.sin(t * bt.bobSpeed + bt.phase) * bt.bob, Math.sin(ba) * bt.radius * 0.62 - 0.35);
+      bt.mesh.rotation.y = bt.baseRotY + t * bt.spinY;
+      bt.mesh.rotation.x = bt.baseRotX + Math.sin(t * 0.6 + bt.phase) * 0.3;
+    }
+
     /* Draw film: coin → capsule → cracking open, plus drifting particles */
     drawUpdate(dt, t);
     drawParticles(dt, t);
@@ -1195,7 +1380,7 @@ import * as THREE from '../vendor/three.module.min.js';
     if (camKick < 0.0004) camKick = 0;
     var shakeX = Math.sin(t * 61) * camKick * 0.06 + Math.sin(t * 43) * camKick * 0.03;
     var shakeY = Math.cos(t * 53) * camKick * 0.045;
-    camera.position.set(shakeX, 0.95 + shakeY - viewBlend * 0.05, cameraDistance * (1 - viewBlend * 0.09) - camKick * 0.25);
+    camera.position.set(shakeX, 0.95 + shakeY - viewBlend * 0.05, cameraDistance * (1 + viewBlend * 0.14) - camKick * 0.25);
     camera.lookAt(0, camTargetY - viewBlend * 0.07, 0);
 
     renderer.render(scene, camera);
@@ -1206,7 +1391,7 @@ import * as THREE from '../vendor/three.module.min.js';
     clock = clock || 1.0;
     // Evaluate the animation math for a single calm frame without scheduling.
     root.position.y = 0.265 + Math.sin(clock * 1.15) * 0.035;
-    root.rotation.set(0, viewing ? -0.35 : 0, 0);
+    root.rotation.set(viewing ? orbit.pitch : 0, viewing ? orbit.yaw : 0, 0);
     domeGroup.scale.set(1, 1, 1);
     for (var i = 0; i < capsules.length; i++) {
       var c = capsules[i];
@@ -1217,6 +1402,13 @@ import * as THREE from '../vendor/three.module.min.js';
       var a = hh.angle + clock * hh.speed;
       hh.mesh.position.set(Math.cos(a) * hh.radius, hh.y + Math.sin(clock * 1.3 + hh.phase) * 0.1, Math.sin(a) * hh.radius * 0.6 + hh.z);
       hh.mesh.rotation.y = clock * 0.7 + hh.phase;
+    }
+    for (var b2 = 0; b2 < backdropToys.length; b2++) {
+      var bt2 = backdropToys[b2];
+      var ba2 = bt2.angle + clock * bt2.speed;
+      bt2.mesh.position.set(Math.cos(ba2) * bt2.radius, bt2.y + Math.sin(clock * bt2.bobSpeed + bt2.phase) * bt2.bob, Math.sin(ba2) * bt2.radius * 0.62 - 0.35);
+      bt2.mesh.rotation.y = bt2.baseRotY + clock * bt2.spinY;
+      bt2.mesh.rotation.x = bt2.baseRotX + Math.sin(clock * 0.6 + bt2.phase) * 0.3;
     }
     renderer.render(scene, camera);
   }
@@ -1237,8 +1429,9 @@ import * as THREE from '../vendor/three.module.min.js';
   function syncMotion() {
     if (isReduced()) {
       spin = 0; charge = 0; viewBlend = viewing ? 1 : 0;
+      if (viewing) { orbit.yaw = orbit.targetYaw; orbit.pitch = orbit.targetPitch; }
       renderer.toneMappingExposure = DRAW_EXPOSURE;
-      camera.position.set(0, 0.95 - viewBlend * 0.05, cameraDistance * (1 - viewBlend * 0.09));
+      camera.position.set(0, 0.95 - viewBlend * 0.05, cameraDistance * (1 + viewBlend * 0.14));
       camera.lookAt(0, camTargetY - viewBlend * 0.07, 0);
       stop();
       renderOnce(performance.now());
@@ -1251,11 +1444,19 @@ import * as THREE from '../vendor/three.module.min.js';
   function setViewing(on) {
     viewing = !!on;
     if (host) host.classList.toggle('is-viewing', viewing);
+    if (!viewing) {
+      /* Wrap to the same orientation so the cabinet does not unwind several
+         full turns while the focus blend fades back to the play screen. */
+      orbit.dragging = false;
+      orbit.targetYaw = wrapAngle(orbit.targetYaw);
+      orbit.yaw = wrapAngle(orbit.yaw);
+      orbit.targetPitch = 0;
+    }
     refitCamera();
     if (!running) {
       viewBlend = viewing ? 1 : 0;
       renderer.toneMappingExposure = DRAW_EXPOSURE;
-      camera.position.set(0, 0.95 - viewBlend * 0.05, cameraDistance * (1 - viewBlend * 0.09));
+      camera.position.set(0, 0.95 - viewBlend * 0.05, cameraDistance * (1 + viewBlend * 0.14));
       camera.lookAt(0, camTargetY - viewBlend * 0.07, 0);
       renderOnce(performance.now());
     }
@@ -1291,6 +1492,7 @@ import * as THREE from '../vendor/three.module.min.js';
   });
 
   /* Go */
+  applyTheme(document.documentElement.getAttribute('data-skin') || 'sweet');
   resize();
   renderOnce(performance.now());
   syncMotion();
@@ -1303,6 +1505,17 @@ import * as THREE from '../vendor/three.module.min.js';
     open: drawOpen,
     resetDraw: drawReset,
     setViewing: setViewing,
+    setTheme: applyTheme,
+    themes: function () { return Object.keys(THEMES); },
+    theme: function () { return currentSkin; },
+    setOrbit: function (yaw, pitch) {
+      orbit.targetYaw = Number(yaw) || 0;
+      orbit.targetPitch = typeof pitch === 'number' ? pitch : 0;
+      orbit.yaw = orbit.targetYaw; orbit.pitch = orbit.targetPitch;
+      renderOnce(performance.now());
+    },
+    orbit: function () { return { yaw: orbit.yaw, targetYaw: orbit.targetYaw, pitch: orbit.pitch, targetPitch: orbit.targetPitch, viewing: viewing, dragging: orbit.dragging }; },
+    backdropCount: function () { return backdropToys.length; },
     phase: function () { return draw.phase; },
     phaseInfo: function () {
       return { phase: draw.phase, tier: draw.tier, camKick: camKick, exposure: renderer.toneMappingExposure,

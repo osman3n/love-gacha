@@ -10,6 +10,9 @@
   'use strict';
 
   var STORAGE_KEY = 'loveGacha.state.v1';
+
+  /* Cabinet skins. Order is the order they are offered in Settings. */
+  var SKINS = ['sweet', 'boyfriend', 'christmas', 'halloween', 'bloody', 'programmer', 'cat'];
   // Bumped whenever the built-in prize sets change, so a machine saved by an
   // older build can be brought up to date. See upgradePreset().
   var PRESET_REV = 3;
@@ -388,6 +391,7 @@
       forWhom: '',
       toName: '',
       lang: 'auto',
+      skin: 'sweet',
       sound: true,
       music: true,
       reduceMotion: false,
@@ -427,6 +431,7 @@
     }
     state.toName = cleanText(raw.toName, 18);
     if (raw.lang === 'zh' || raw.lang === 'en' || raw.lang === 'auto') state.lang = raw.lang;
+    if (SKINS.indexOf(raw.skin) >= 0) state.skin = raw.skin;
     if (raw.prizes) state.prizes = sanitizePrizes(raw.prizes);
     if (raw.history) state.history = sanitizeHistory(raw.history);
     state.sound = raw.sound !== false;
@@ -511,6 +516,7 @@
   return {
     STORAGE_KEY: STORAGE_KEY,
     PRESET_REV: PRESET_REV,
+    SKINS: SKINS,
     TIERS: TIERS,
     TIER_BY_ID: TIER_BY_ID,
     PRESETS: PRESETS,
