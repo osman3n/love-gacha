@@ -44,15 +44,15 @@ Every sound is synthesised on the fly with Web Audio — there is not a single a
 
 ### The 3D version (`3d-version`)
 
-The `3d-version` branch adds a real perspective stage on top of the pink-purple neon skin. Same gameplay, same copy, no new dependencies:
+The `3d-version` branch rebuilds the play screen around a real 3D cabinet, drawn live with WebGL. It uses three.js r160, vendored in `vendor/three.module.min.js`, so there is still no build step and the page keeps working offline on GitHub Pages.
 
-- The machine sits in a `perspective` stage and leans towards your finger (`--m-rx` / `--m-ry`), then settles back.
-- The prize balls inside the dome orbit on a spherical track that speeds up while the machine spins.
-- The floor is a perspective neon grid that flows slowly forward.
-- The result card enters in 3D (`card-in-3d`) and tilts gently with your finger (`--card-rx` / `--card-ry`).
-- Every new animation respects the Reduce motion switch and `prefers-reduced-motion`.
+- The machine is a proper 3D toy: a pink rounded cabinet with a cream name plate, a gold dial ring with a mint handle, a glass dome, eighteen two-tone capsules drifting inside, and extruded hearts floating around it.
+- Drag a finger across the stage and the camera leans with it; let go and it settles back. The capsules bob on their own and the whole cabinet gets livelier while charging and spinning.
+- The spin is part of the scene: the dome rattles, the handle turns, the balls tumble faster, then the result card rises over the held frame.
+- The interface moved to a warm cream-and-pink light palette, while every sheet, the result card, the banner, the sounds and both languages keep working the same way.
+- Reduce motion stops the animation loop. A device without WebGL gets the earlier DOM machine automatically (`body.no-webgl`).
 
-`main` and the live GitHub Pages site keep serving the flat skin until the branch is merged.
+`main` and the live GitHub Pages site keep serving the flat pink skin until the branch is merged.
 
 ### Made for phones
 
@@ -101,8 +101,8 @@ Miss step 2 and returning players stay on the old list — that is exactly how "
 ```
 index.html            Page shell: play screen, result card, six bottom sheets
 css/style.css         The whole flat skin. Everything scales from --u (screen width)
-css/3d.css            3D skin: perspective stage, neon grid floor, orbiting caps, chunky buttons and card tilt (3d-version)
-js/scene3d.js         Pointer driver for the 3D skin: writes --m-rx/--m-ry/--card-rx/--card-ry in one rAF; clears them for reduced motion (3d-version)
+js/scene3d.js         The WebGL cabinet (three.js): dome, capsules, hearts, lights, camera, spin reactions, DOM fallback (3d-version)
+vendor/               three.module.min.js (three.js r160, MIT) with its licence
 js/model.js           Pure logic: odds normalisation, weighted draw, share encode/decode, text sanitising, preset prizes
 js/audio.js           Web Audio SFX + BGM loop
 js/fx.js              Confetti, particles, meme cards, fake notifications, vibration
@@ -127,10 +127,11 @@ node tools/verify-reveal-share.mjs   # share button on the result card (45 check
 node tools/verify-share-repeat.mjs   # rapid taps share the prize on screen; toasts do not stack (26 checks)
 node tools/verify-text-visible.mjs   # no clipped, covered or tiny text (4 viewports × 2 languages, 216 checks)
 node tools/verify-insets.mjs    # survives a 15 Pro Max notch (59/34 safe-area insets, 38 checks)
-node tools/verify-3d.mjs        # 3D skin: matrix3d, orbit caps, pointer tilt, spin, card entrance, reduced motion (92 checks, 3d-version)
+node tools/verify-3d.mjs        # WebGL cabinet paints, the draw film (coin, charge, display reel, eject, open), 3D focus mode fits the phone, Reduce motion, DOM fallback (47 checks, 3d-version)
 node tools/shoot-tiers.mjs      # the five tier cards; the stamp never covers the text
 node tools/shoot-motion.mjs     # screenshots of the spin phases and sheet animations
-node tools/shoot-3d.mjs         # 3D home / tilt / spin / result card screenshots (3d-version)
+node tools/shoot-3d.mjs         # 3D screenshots: play, spin, result card, every sheet (3d-version)
+node tools/shoot-play3d.mjs     # the 3D draw film, the focused 3D view and the English skin (3d-version)
 node tools/shoot-banner.mjs after  # top banner, two languages, three widths
 node tools/verify-lang-live-repaint.mjs  # open sheets repaint when the language switches
 node tools/verify-live-final.mjs         # deployed site: both languages + a real spin
@@ -178,15 +179,15 @@ MIT
 
 ### 3D 版本（`3d-version` 分支）
 
-`3d-version` 分支喺原本嘅粉紫霓虹皮膚上面加咗一層真透視舞台。玩法、文案一樣，冇加新依賴：
+`3d-version` 分支用真 WebGL 將抽獎畫面重做成一部立體扭蛋機。用嘅係 three.js r160，已經擺咗入 `vendor/three.module.min.js`，所以照舊冇建置步驟，喺 GitHub Pages 上離線都行得。
 
-- 扭蛋機放咗入 `perspective` 舞台，成部機會跟住你隻手指傾斜（`--m-rx` / `--m-ry`），放手就回正。
-- 蛋殼入面嘅獎品球沿住球面軌道繞圈，抽獎轉動時條軌道會加速。
-- 地面變咗做帶透視嘅霓虹網格，慢慢向前流動。
-- 結果卡有 3D 入場（`card-in-3d`），亦會跟住手指輕輕傾斜（`--card-rx` / `--card-ry`）。
-- 所有新動效都接入「減少動畫」開關同 `prefers-reduced-motion`。
+- 部機係真嘅 3D 玩具：粉紅圓角機身、忌廉色名牌、金色轉盤環加薄荷色手柄、玻璃蛋殼、入面飄住十八粒雙色扭蛋，周圍仲有立體心形。
+- 手指喺舞台上面拖，鏡頭會跟住郁，放手就慢慢回正；扭蛋自己會浮動，儲氣同轉動嗰陣成部機會更生猛。
+- 轉動係場景嘅一部分：蛋殼會震、手柄會轉、啲波郁得更快，然後結果卡喺定格畫面上面升起。
+- 成個介面轉咗做暖忌廉粉紅淺色系，但所有面板、結果卡、橫幅、音效同中英兩種語言照舊運作。
+- 「減少動畫」會停晒個動畫迴圈；冇 WebGL 嘅裝置會自動用返原本嘅 DOM 扭蛋機（`body.no-webgl`）。
 
-喺合併之前，`main` 同 GitHub Pages 線上站仲係用緊平面皮膚。
+喺合併之前，`main` 同 GitHub Pages 線上站仲係用緊舊嘅平面粉紅皮膚。
 
 ### 只為手機而設
 
@@ -235,8 +236,8 @@ npx serve .
 ```
 index.html            頁面骨架：抽獎畫面、結果卡、六塊底部面板
 css/style.css         平面皮膚。所有尺寸用 --u（螢幕闊度）等比縮放
-css/3d.css            3D 皮膚：透視舞台、霓虹網格地面、旋轉蛋殼、立體按鈕與卡片傾斜（3d-version）
-js/scene3d.js         3D 指標驅動：用一個 rAF 寫入 --m-rx/--m-ry/--card-rx/--card-ry；減少動效時歸零（3d-version）
+js/scene3d.js         WebGL 扭蛋機（three.js）：蛋殼、扭蛋、心形、燈光、鏡頭、轉動反應、DOM 後備（3d-version）
+vendor/               three.module.min.js（three.js r160，MIT）同授權檔
 js/model.js           純邏輯：機會率歸一、加權抽取、分享編解碼、文字清洗、預設獎品
 js/audio.js           Web Audio 合成音效 + BGM 循環
 js/fx.js              彩帶、粒子、meme 字卡、假通知、震動
@@ -261,10 +262,11 @@ node tools/verify-reveal-share.mjs   # 結果卡上嘅分享掣（45 項）
 node tools/verify-share-repeat.mjs   # 連撳分享都係分享畫面上面嗰件獎品；通知唔會疊住（26 項）
 node tools/verify-text-visible.mjs   # 冇被裁切、遮住或者太細嘅文字（4 個視窗 × 2 種語言，216 項）
 node tools/verify-insets.mjs    # 過到 15 Pro Max 嘅瀏海同靈動島（安全區 59/34，38 項）
-node tools/verify-3d.mjs        # 3D 皮膚：matrix3d、球面蛋殼、指標傾斜、抽獎轉動、卡片入場、減少動效（92 項，3d-version）
+node tools/verify-3d.mjs        # WebGL 扭蛋機真係畫到、抽獎短片（投幣、蓄力、轉盤、跌蛋、開蛋）、3D 專注模式、每部手機都啱位、減少動效、DOM 後備（47 項，3d-version）
 node tools/shoot-tiers.mjs      # 五個等級嘅結果卡；印章唔會壓住文字
 node tools/shoot-motion.mjs     # 抽獎各階段同面板動畫截圖
-node tools/shoot-3d.mjs         # 3D 首頁／傾斜／轉動／結果卡截圖（3d-version）
+node tools/shoot-3d.mjs         # 3D 截圖：主畫面、轉動、結果卡、各個面板（3d-version）
+node tools/shoot-play3d.mjs     # 3D 抽獎短片、3D 專注模式同英文畫面（3d-version）
 node tools/shoot-banner.mjs after  # 頂部橫幅，兩種語言、三種闊度
 node tools/verify-lang-live-repaint.mjs  # 切換語言時已打開嘅面板會即時重繪
 node tools/verify-live-final.mjs         # 線上站：兩種語言首頁 + 真實抽獎
@@ -312,15 +314,15 @@ MIT
 
 ### 3D 版本（`3d-version` 分支）
 
-`3d-version` 分支在原来的粉紫霓虹皮肤之上加了一层真透视舞台。玩法、文案不变，没有新依赖：
+`3d-version` 分支用真正的 WebGL 把抽奖画面重做成一台立体扭蛋机。用的是 three.js r160，已经放进 `vendor/three.module.min.js`，所以仍然没有构建步骤，在 GitHub Pages 上离线也能跑。
 
-- 扭蛋机放进 `perspective` 舞台，整台机器会跟着你的手指倾斜（`--m-rx` / `--m-ry`），松手就回正。
-- 蛋壳里的奖品球沿着球面轨道绕圈，抽奖转动时轨道会加速。
-- 地面换成了带透视的霓虹网格，缓缓向前流动。
-- 结果卡有 3D 入场（`card-in-3d`），也会跟着手指轻微倾斜（`--card-rx` / `--card-ry`）。
-- 所有新动效都接入了「减少动画」开关和 `prefers-reduced-motion`。
+- 机器是个真正的 3D 玩具：粉色圆角机身、奶油色名牌、金色转盘环配薄荷色手柄、玻璃蛋罩，里面有十八颗双色扭蛋在漂，周围还有立体心形。
+- 手指在舞台上拖动时镜头会跟着动，松手就慢慢回正；扭蛋自己会浮动，蓄力和转动的时候整台机器更活跃。
+- 转动是场景的一部分：蛋罩会震、手柄会转、球滚得更快，然后结果卡在定格画面上方升起。
+- 整个界面换成了暖奶油粉红的浅色系，所有面板、结果卡、横幅、音效和中英两种语言照常工作。
+- 「减少动画」会停掉动画循环；没有 WebGL 的设备会自动退回原来的 DOM 扭蛋机（`body.no-webgl`）。
 
-合并之前，`main` 和 GitHub Pages 线上站还是平面皮肤。
+合并之前，`main` 和 GitHub Pages 线上站还是旧版粉色平面皮肤。
 
 ### 只为手机而做
 
@@ -369,8 +371,8 @@ npx serve .
 ```
 index.html            页面骨架：抽奖屏、结果卡、六个底部面板
 css/style.css         平面皮肤。所有尺寸用 --u（屏幕宽度）等比缩放
-css/3d.css            3D 皮肤：透视舞台、霓虹网格地面、旋转蛋壳、立体按钮与卡片倾斜（3d-version）
-js/scene3d.js         3D 指针驱动：用一个 rAF 写入 --m-rx/--m-ry/--card-rx/--card-ry；减少动效时归零（3d-version）
+js/scene3d.js         WebGL 扭蛋机（three.js）：蛋罩、扭蛋、心形、灯光、镜头、转动反应、DOM 回退（3d-version）
+vendor/               three.module.min.js（three.js r160，MIT）和授权文件
 js/model.js           纯逻辑：概率归一、加权抽取、分享编解码、文案清洗、预设奖品
 js/audio.js           Web Audio 合成音效 + BGM 循环
 js/fx.js              彩带、粒子、meme 字卡、假通知、震动
@@ -395,10 +397,11 @@ node tools/verify-reveal-share.mjs   # 结果卡上的分享按钮（45 项）
 node tools/verify-share-repeat.mjs   # 连按分享都是分享画面上面的那件奖品；通知不会叠住（26 项）
 node tools/verify-text-visible.mjs   # 没有被裁切、遮住或者太小的文字（4 个视口 × 2 种语言，216 项）
 node tools/verify-insets.mjs    # 过得了 15 Pro Max 的刘海和灵动岛（安全区 59/34，38 项）
-node tools/verify-3d.mjs        # 3D 皮肤：matrix3d、球面蛋壳、指针倾斜、抽奖转动、卡片入场、减少动效（92 项，3d-version）
+node tools/verify-3d.mjs        # WebGL 扭蛋机真的画出来了、抽奖短片（投币、蓄力、转盘、掉蛋、开蛋）、3D 专注模式、每台手机都放得下、减少动效、DOM 回退（47 项，3d-version）
 node tools/shoot-tiers.mjs      # 五个等级的结果卡；印章不会压住文字
 node tools/shoot-motion.mjs     # 抽奖各阶段和面板动画截图
-node tools/shoot-3d.mjs         # 3D 首页／倾斜／转动／结果卡截图（3d-version）
+node tools/shoot-3d.mjs         # 3D 截图：主画面、转动、结果卡、各个面板（3d-version）
+node tools/shoot-play3d.mjs     # 3D 抽奖短片、3D 专注模式和英文画面（3d-version）
 node tools/shoot-banner.mjs after  # 顶部横幅，两种语言、三种宽度
 node tools/verify-lang-live-repaint.mjs  # 切换语言时已打开的面板会即时重绘
 node tools/verify-live-final.mjs         # 线上站：两种语言首页 + 真实抽奖

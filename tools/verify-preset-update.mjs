@@ -64,15 +64,20 @@ expect('revision is stamped on the saved machine', stale.storedRev, 3);
 await screenshot(page, '.tmp/shots/mig-fresh.png');
 
 /* 2. the update is announced once, then never again */
-const toastShown = await evaluate(page, `(function(){
-  var host = document.getElementById('toastHost');
-  return host ? host.textContent.trim() : '';
-})()`);
+let toastShown = '';
+for (let i = 0; i < 40; i++) {
+  await sleep(100);
+  toastShown = await evaluate(page, `(function(){
+    var host = document.getElementById('toastHost');
+    return host ? host.textContent.trim() : '';
+  })()`);
+  if (/獎品清單已更新|Prize list updated/.test(toastShown)) break;
+}
 if (/獎品清單已更新|Prize list updated/.test(toastShown)) ok('player is told the list changed', toastShown.replace(/\s+/g, ' '));
 else bad('player is told the list changed', 'toastHost = ' + JSON.stringify(toastShown));
 
 await page.send('Page.reload', { ignoreCache: true });
-await sleep(900);
+await sleep(2500);
 const toastAgain = await evaluate(page, `(function(){
   var host = document.getElementById('toastHost');
   return host ? host.textContent.trim() : '';

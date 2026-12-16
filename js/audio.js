@@ -303,6 +303,14 @@
     this.noise({ filter: 'bandpass', freq: 2400, q: 3, dur: 0.04, peak: 0.06 });
   };
 
+  SoundEngine.prototype.coin = function () {
+    var t0 = this.now();
+    this.tone({ type: 'triangle', freq: 1318, freqEnd: 1760, dur: 0.09, peak: 0.12 });
+    this.tone({ type: 'sine', freq: 2093, dur: 0.32, peak: 0.085, at: t0 + 0.07 });
+    this.noise({ filter: 'highpass', freq: 5200, dur: 0.035, peak: 0.035 });
+    this.tone({ type: 'square', freq: 990, dur: 0.05, peak: 0.05, at: t0 + 0.24, filter: 'lowpass', filterFreq: 2600 });
+  };
+
   SoundEngine.prototype.squeak = function () {
     this.tone({ type: 'square', freq: 1200, freqEnd: 1900, dur: 0.12, peak: 0.05, filter: 'lowpass', filterFreq: 3000 });
     this.tone({ type: 'square', freq: 1500, freqEnd: 1000, dur: 0.1, peak: 0.04, at: this.now() + 0.1 });
@@ -453,7 +461,8 @@
       case 'revealCommon': return this.revealCommon();
       case 'subBoom': return this.subBoom(arg);
       case 'boing': return this.boing();
-      case 'pop': return this.pop();
+    case 'pop': return this.pop();
+    case 'coin': return this.coin();
       case 'squeak': return this.squeak();
       case 'honk': return this.honk();
       case 'airhorn': return this.airhorn();

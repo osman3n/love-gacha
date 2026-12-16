@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#150a20">
+<meta name="theme-color" content="#ffe8d2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Love Gacha">
 <meta name="format-detection" content="telephone=no">
 <meta name="description" id="metaDesc" content="情侶扭蛋機：抽一個今日嘅小驚喜，獎品同機會率都可以自己設定。">
@@ -19,16 +19,22 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="assets/fonts/bagelfat.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="vendor/three.module.min.js">
 <title>Love Gacha · 情侶扭蛋機</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div id="app">
-  <div class="aurora" aria-hidden="true"></div>
-  <div class="grain" aria-hidden="true"></div>
+  <div class="backdrop" aria-hidden="true">
+    <span class="backdrop__sun"></span>
+    <span class="backdrop__arch"></span>
+    <span class="backdrop__dots"></span>
+    <span class="backdrop__blob backdrop__blob--a"></span>
+    <span class="backdrop__blob backdrop__blob--b"></span>
+    <span class="backdrop__stripe"></span>
+  </div>
 
-  <canvas id="fxCanvas" aria-hidden="true"
-          style="position:absolute;inset:0;z-index:24;pointer-events:none;width:100%;height:100%"></canvas>
+  <canvas id="fxCanvas" aria-hidden="true"></canvas>
   <div id="memeLayer" class="meme-layer" aria-hidden="true"></div>
   <div id="toastHost" aria-hidden="true"></div>
 
@@ -44,7 +50,7 @@
   <section class="screen is-active" id="screenPlay" aria-label="Love Gacha">
     <div class="topbar">
       <div class="topbar__brand">
-        <div class="topbar__title">Love Gacha</div>
+        <div class="topbar__title">Love Gacha<span class="topbar__badge" aria-hidden="true">3D</span></div>
         <div class="topbar__sub" id="forLine">DRAWN WITH LOVE 💫</div>
       </div>
       <div class="topbar__spacer"></div>
@@ -56,29 +62,23 @@
     <div class="ribbon" id="ribbon">🎁 今日份隨機寵愛 🎁</div>
 
     <div class="stage">
-      <div class="floaty" style="left:4%;top:6%;animation-delay:-1s">💖</div>
-      <div class="floaty" style="right:3%;top:12%;animation-delay:-3s;font-size:calc(var(--u) * 17)">✨</div>
-      <div class="floaty" style="left:10%;bottom:22%;animation-delay:-5.5s;font-size:calc(var(--u) * 16)">🫧</div>
-      <div class="floaty" style="right:2%;bottom:38%;animation-delay:-2.2s;font-size:calc(var(--u) * 15)">🍭</div>
+      <div class="floaty floaty--1" aria-hidden="true">💖</div>
+      <div class="floaty floaty--2" aria-hidden="true">✨</div>
+      <div class="floaty floaty--3" aria-hidden="true">🫧</div>
+      <div class="floaty floaty--4" aria-hidden="true">🍬</div>
+      <div class="floaty floaty--5" aria-hidden="true">⭐</div>
 
       <h1 class="hero-title" id="heroTitle">今晚抽到<br>咩好嘢？</h1>
 
       <div class="machine" id="machine">
-        <div class="dome">
-          <div class="dome-glow"></div>
-          <div class="dome-caps" id="domeCaps" aria-hidden="true"></div>
-        </div>
-        <div class="body-slot">
-          <div class="slot-hole">
-            <div class="slot-hole__text" id="slotText">PRESS START</div>
-          </div>
-          <div class="dial" id="dial" aria-hidden="true">🎰</div>
-        </div>
-        <div class="chute">
-          <div class="chute__ball" id="chuteBall">💝</div>
-        </div>
-        <div class="legs"><i></i><i></i></div>
-        <div class="machine__base"></div>
+        <div class="machine__glow" aria-hidden="true"></div>
+        <div class="machine__pedestal" aria-hidden="true"></div>
+        <canvas id="scene3d" class="machine__canvas" aria-hidden="true"></canvas>
+        <div class="machine__fallback" id="machineFallback" aria-hidden="true"></div>
+        <button class="view-chip" id="btnView3d" type="button" aria-pressed="false">
+          <span class="view-chip__pulse" aria-hidden="true"></span>
+          <span id="btnView3dLabel">🧊 3D 睇</span>
+        </button>
       </div>
 
       <p class="hero-sub" id="heroSub">撳下面個掣，命運開始轉（大概）</p>
@@ -86,7 +86,7 @@
     </div>
 
     <div class="dock">
-      <button class="btn btn--pulse" id="btnSpin">
+      <button class="btn btn--spin" id="btnSpin">
         <span class="btn__shine" aria-hidden="true"></span>
         <span id="btnSpinLabel">開始抽獎</span>
       </button>
@@ -94,15 +94,15 @@
         <button class="btn btn--ghost" id="btnEdit">✏️ 獎品設定</button>
         <button class="btn btn--ghost" id="btnOdds">📊 機會率一覽</button>
       </div>
-      <button class="btn btn--gold" id="btnShareMain">
-        <span class="btn__shine" aria-hidden="true"></span>
-        <span id="btnShareMainLabel">🔗 分享俾對方</span>
-      </button>
       <div class="quickbar">
+        <button id="btnShare">🔗 分享俾對方</button>
         <button id="btnHistory">🕘 抽獎紀錄</button>
         <button id="btnPreset">🎲 換一套</button>
       </div>
     </div>
+    <button class="btn btn--ghost view-exit" id="btnExitView" type="button">
+      <span id="btnExitViewLabel">✕ 退出 3D</span>
+    </button>
   </section>
 
   <!-- ========================================================== REVEAL -->
@@ -111,7 +111,7 @@
     <div class="reveal__rays" aria-hidden="true"></div>
     <div class="reveal__toplabels"><span id="revealTop">RARITY</span></div>
 
-    <article class="card" id="card" style="z-index:32">
+    <article class="card" id="card">
       <div class="card__tier"><span id="cardTierEn">RARE</span><span id="cardTierZh">稀有</span></div>
       <div class="card__emoji" id="cardEmoji">🎁</div>
       <h2 class="card__name" id="cardName">神秘禮物</h2>
@@ -259,6 +259,7 @@
 <script src="js/model.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/fx.js"></script>
+<script type="module" src="js/scene3d.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

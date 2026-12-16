@@ -137,10 +137,13 @@
 
   function renderStatic() {
     // Everything that lives in index.html and is not rebuilt by another render.
-    $('btnSpinLabel').textContent = busy ? t('spin.spinning') : (currentSpinLabel || t('spin.start'));
+    // Hold the key, not the translated words, so a language switch repaints it.
+    $('btnSpinLabel').textContent = busy ? t('spin.spinning') : t(currentSpinLabel || 'spin.start');
+    $('btnView3dLabel').textContent = t('view.open');
+    $('btnExitViewLabel').textContent = t('view.exit');
     $('btnEdit').textContent = t('dock.edit');
     $('btnOdds').textContent = t('dock.odds');
-    $('btnShareMainLabel').textContent = t('dock.shareMain');
+    $('btnShare').textContent = t('dock.share');
     $('btnHistory').textContent = t('dock.history');
     $('btnPreset').textContent = t('dock.preset');
     $('btnSharePrizeLabel').textContent = t('reveal.share');
@@ -196,6 +199,7 @@
 
   function renderDomeCaps() {
     var host = $('domeCaps');
+    if (!host) return; // the WebGL cabinet draws its own capsules
     host.innerHTML = '';
     var emojis = state.prizes.length
       ? state.prizes.map(function (p) { return p.emoji; })
@@ -269,6 +273,25 @@
 
   var currentPrize = null;
 
+  // The slam sticker floats over the card's top edge. Its distance to the tier
+  // chip depends on how many lines the prize name takes (more in English), so
+  // measure the real layout instead of trusting a fixed percentage.
+  function placeStamp() {
+    var stamp = $('stamp');
+    var chip = document.querySelector('#card .card__tier');
+    if (!stamp || !chip) return;
+    var chipTop = chip.getBoundingClientRect().top;
+    var w = stamp.offsetWidth || 0;
+    var h = stamp.offsetHeight || 0;
+    var rad = 12 * Math.PI / 180;
+    // bounding box height of the rotated sticker
+    var bboxH = w * Math.sin(rad) + h * Math.cos(rad);
+    var gap = Math.max(10, Math.round((window.innerHeight || 840) * 0.016));
+    var center = chipTop - bboxH / 2 - gap;
+    center = Math.max(center, bboxH / 2 + 8); // never slide off the top edge
+    stamp.style.top = Math.round(center) + 'px';
+  }
+
   function showReveal(result) {
     var prize = result.prize;
     currentPrize = { prize: prize, chance: result.chance };
@@ -291,14 +314,17 @@
     $('cardQuip').textContent = I.quip(tier.id);
 
     reveal.classList.add('is-open');
-    card.classList.remove('reveal__card-anim');
-    void card.offsetWidth;
-    card.classList.add('reveal__card-anim');
 
     var stamp = $('stamp');
     stamp.textContent = I.sticker(tier.id);
     stamp.style.background = 'linear-gradient(135deg,' + tier.accent + ',' + tier.accent2 + ')';
     stamp.style.color = tier.ink;
+
+    card.classList.remove('reveal__card-anim');
+    placeStamp(); // measured without the entrance transform on the card
+    void card.offsetWidth;
+    card.classList.add('reveal__card-anim');
+
     stamp.classList.remove('is-in');
     stamp.style.visibility = 'visible';
     if (!isReduced()) {
@@ -341,6 +367,8 @@
   function hideReveal(cb) {
     var reveal = $('reveal');
     reveal.classList.remove('is-open');
+    var S = window.LoveGachaScene;
+    if (S && S.resetDraw) S.resetDraw();
     var stamp = $('stamp');
     stamp.classList.remove('is-in');
     stamp.style.opacity = '0';
@@ -366,16 +394,63 @@
     if (state.music && !musicStarted) { Sound.startMusic(); musicStarted = true; }
 
     var machine = $('machine');
-    var slot = $('slotText');
+    // The WebGL cabinet has no text reel / chute ball; these guards let the
+    // same game logic drive either cabinet (and the no-WebGL fallback).
+    var slot = $('slotText') || { textContent: '' };
+    var dial = $('dial');
+    var chuteBall = $('chuteBall');
     var reduced = isReduced();
-
     var interval = null;
     var tickIndex = 0;
+    var pick = M.pickPrize(state.prizes);
+
+    /* The draw is decided up front, then the cabinet performs it. The same
+       commit runs after the 3D film, the legacy DOM spin or reduced motion. */
+    function commit(prize) {
+      if (interval) { clearInterval(interval); interval = null; }
+      machine.classList.remove('is-spinning');
+      machine.classList.remove('is-charged');
+      if (dial) dial.classList.remove('is-live');
+      machine.dataset.phase = 'idle';
+      if (!prize) {
+        busy = false;
+        $('btnSpin').disabled = false;
+        $('btnSpinLabel').textContent = t('spin.start');
+        return;
+      }
+      state.history = [M.historyEntry(prize.prize)].concat(state.history || []);
+      state.history = M.sanitizeState({ history: state.history, prizes: state.prizes }).history;
+      save();
+
+      if (chuteBall) {
+        chuteBall.textContent = prize.prize.emoji;
+        chuteBall.classList.add('is-in');
+      }
+      slot.textContent = prize.prize.emoji;
+      showReveal(prize);
+      busy = false;
+      currentSpinLabel = 'spin.again';
+      $('btnSpin').disabled = false;
+      $('btnSpinLabel').textContent = t(currentSpinLabel);
+    }
+
+    if (reduced) {
+      machine.dataset.phase = 'spin';
+      setTimeout(function () { commit(pick); }, 420);
+      return;
+    }
+
+    var S = window.LoveGachaScene;
+    if (S && S.active && S.timing && S.coin) {
+      filmDraw(pick, S);
+      return;
+    }
 
     function startChaos() {
       machine.classList.add('is-spinning');
       machine.classList.remove('is-charged');
-      $('chuteBall').classList.remove('is-in');
+      machine.dataset.phase = 'spin';
+      if (chuteBall) chuteBall.classList.remove('is-in');
       slot.textContent = '?????';
       Sound.crunch();
       haptic([8, 40, 8]);
@@ -387,42 +462,12 @@
         slot.textContent = names[tickIndex % names.length];
       }, 130);
       // hold the "1" in the dial while the reels run
-      $('dial').classList.add('is-live');
-    }
-
-    function finish() {
-      if (interval) { clearInterval(interval); interval = null; }
-      machine.classList.remove('is-spinning');
-      machine.classList.remove('is-charged');
-      $('dial').classList.remove('is-live');
-      var pick = M.pickPrize(state.prizes);
-      if (!pick) {
-        busy = false;
-        $('btnSpin').disabled = false;
-        $('btnSpinLabel').textContent = t('spin.start');
-        return;
-      }
-      state.history = [M.historyEntry(pick.prize)].concat(state.history || []);
-      state.history = M.sanitizeState({ history: state.history, prizes: state.prizes }).history;
-      save();
-
-      $('chuteBall').textContent = pick.prize.emoji;
-      $('chuteBall').classList.add('is-in');
-      slot.textContent = pick.prize.emoji;
-      showReveal(pick);
-      busy = false;
-      currentSpinLabel = t('spin.again');
-      $('btnSpin').disabled = false;
-      $('btnSpinLabel').textContent = currentSpinLabel;
-    }
-
-    if (reduced) {
-      setTimeout(finish, 420);
-      return;
+      if (dial) dial.classList.add('is-live');
     }
 
     // 1) charge up
     machine.classList.add('is-charged');
+    machine.dataset.phase = 'charge';
     slot.textContent = '3…';
     Sound.tone({ type: 'square', freq: 440, dur: 0.1, peak: 0.07 });
     fx.meme('READY?', { y: 40, size: 30, color: '#7dffcb', dur: 0.9 });
@@ -441,8 +486,84 @@
     // 3) stop
     setTimeout(function () {
       Sound.drumroll(320);
-      finish();
+      commit(pick);
     }, 2450);
+
+    /* The 3D draw film: coin → wind-up → spin → capsule drops → crack open.
+       Each beat is driven from DRAW_TIMING in js/scene3d.js. */
+    function filmDraw(prizeNow, scene) {
+      var T = scene.timing;
+      var tierId = prizeNow.prize.tier in T.open ? prizeNow.prize.tier : 'common';
+      var openMs = T.open[tierId] || T.open.common;
+      var tCharge = T.coin;
+      var tSpin = tCharge + T.windup;
+      var tEject = tSpin + T.spin;
+      var tOpen = tEject + T.eject;
+      var tDone = tOpen + openMs;
+
+      function later(ms, fn) { setTimeout(fn, ms); }
+      function caption(key) { $('heroSub').textContent = t(key); }
+
+      scene.resetDraw();
+      machine.dataset.phase = 'coin';
+      caption('draw.coin');
+      scene.coin();
+      Sound.coin();
+      haptic(10);
+
+      later(tCharge, function () {
+        machine.classList.add('is-charged');
+        machine.dataset.phase = 'charge';
+        caption('draw.turn');
+        Sound.play('tap');
+      });
+
+      later(tSpin, function () {
+        machine.classList.remove('is-charged');
+        machine.classList.add('is-spinning');
+        machine.dataset.phase = 'spin';
+        caption('draw.turn');
+        Sound.crunch();
+        haptic([8, 40, 8]);
+        Sound.riser(T.spin / 1000);
+        Sound.drumroll(T.spin);
+        interval = setInterval(function () {
+          tickIndex++;
+          if (tickIndex % 3 === 0) Sound.play('spinTick', 0.55 + Math.random() * 0.4);
+        }, 130);
+      });
+
+      later(tEject, function () {
+        if (interval) { clearInterval(interval); interval = null; }
+        machine.classList.remove('is-spinning');
+        machine.dataset.phase = 'eject';
+        caption('draw.eject');
+        scene.eject(tierId);
+        Sound.whoosh();
+        haptic(16);
+      });
+
+      later(tEject + T.eject - 120, function () {
+        Sound.play('pop');
+        haptic(20);
+        fx.burst({ count: 8, power: 0.45, y: window.innerHeight * 0.6 });
+      });
+
+      later(tOpen, function () {
+        machine.dataset.phase = 'open';
+        caption('draw.open');
+        scene.open(tierId);
+        Sound.crunch();
+        Sound.play('subBoom', tierId === 'mythic' ? 1 : tierId === 'legendary' ? 0.7 : 0.35);
+        if (tierId === 'legendary' || tierId === 'mythic') fx.shake($('screenPlay'));
+      });
+
+      later(tDone, function () {
+        commit(prizeNow);
+        renderForWhom();
+        renderRibbon({ swap: true });
+      });
+    }
   }
 
   function toastInline(text) {
@@ -535,7 +656,7 @@
         '</div>' +
         '<div class="weight-line">' +
           '<input class="weight-slider" data-role="weight" type="range" min="0" max="' + Math.ceil(maxWeight) +
-            '" step="0.5" value="' + p.weight + '" aria-label="' + escapeHtml(t('editor.weightLabel')) + '">' +
+            '" step="0.5" value="' + p.weight + '" style="--fill:' + Math.round((p.weight / Math.ceil(maxWeight)) * 100) + '%" aria-label="' + escapeHtml(t('editor.weightLabel')) + '">' +
           '<input class="num-input" data-role="weightnum" type="number" min="0" max="10000" step="0.5" value="' + p.weight + '">' +
           '<div class="pct-badge" data-role="pct">' + M.formatPct(chances[i].chance) + '</div>' +
         '</div>';
@@ -562,6 +683,9 @@
     var max = Math.max(1, state.prizes.reduce(function (m, p) { return Math.max(m, p.weight); }, 1));
     host.querySelectorAll('[data-role="weight"]').forEach(function (slider) {
       if (parseFloat(slider.max) !== Math.ceil(max)) slider.max = String(Math.ceil(max));
+      var top = Math.max(1, parseFloat(slider.max) || 1);
+      var pct = Math.round(((parseFloat(slider.value) || 0) / top) * 100);
+      slider.style.setProperty('--fill', Math.max(0, Math.min(100, pct)) + '%');
     });
   }
 
@@ -875,8 +999,7 @@
     var link = shareLink();
 
     var intro = document.createElement('div');
-    intro.className = 'odds-row';
-    intro.style.background = 'rgba(255,255,255,.06)';
+    intro.className = 'odds-row share-intro';
     intro.innerHTML =
       '<div class="odds-row__emoji">💌</div>' +
       '<div class="odds-row__main">' +
@@ -886,9 +1009,7 @@
     host.appendChild(intro);
 
     var list = document.createElement('div');
-    list.style.display = 'flex';
-    list.style.flexDirection = 'column';
-    list.style.gap = 'calc(var(--u) * 6)';
+    list.className = 'share-list';
     M.withChances(state.prizes).forEach(function (c) {
       var tier = tierOf(c.prize.tier);
       var mini = document.createElement('div');
@@ -1136,20 +1257,14 @@
     ];
     opts.forEach(function (o) {
       var card = document.createElement('button');
-      card.className = 'mini-card';
-      card.style.setProperty('--chip-color', 'rgba(255,255,255,.14)');
-      card.style.setProperty('--chip-color2', 'rgba(255,255,255,.06)');
-      card.style.padding = 'calc(var(--u) * 14)';
-      card.style.gap = 'calc(var(--u) * 12)';
-      card.style.background = 'linear-gradient(135deg, rgba(255,138,196,.28), rgba(255,79,163,.12))';
-      card.style.border = '1px solid rgba(255,255,255,.16)';
+      card.className = 'mini-card welcome-card';
       card.innerHTML =
-        '<div class="mini-card__emoji" style="font-size:calc(var(--u) * 26)">' + o.emoji + '</div>' +
-        '<div style="flex:1 1 auto;min-width:0;text-align:left">' +
-          '<div style="font-size:max(13px, calc(var(--u) * 15));font-weight:600">' + escapeHtml(t('welcome.' + o.key + '.title')) + '</div>' +
-          '<div style="font-size:max(10.5px, calc(var(--u) * 11.5));opacity:.7;margin-top:calc(var(--u) * 2)">' + escapeHtml(t('welcome.' + o.key + '.sub')) + '</div>' +
+        '<div class="mini-card__emoji">' + o.emoji + '</div>' +
+        '<div class="mini-card__body">' +
+          '<div class="mini-card__title">' + escapeHtml(t('welcome.' + o.key + '.title')) + '</div>' +
+          '<div class="mini-card__sub">' + escapeHtml(t('welcome.' + o.key + '.sub')) + '</div>' +
         '</div>' +
-        '<div style="font-size:calc(var(--u) * 16);opacity:.6">›</div>';
+        '<div class="mini-card__arrow">›</div>';
       card.addEventListener('click', function () {
         state.forWhom = o.value;
         save();
@@ -1166,6 +1281,8 @@
 
   function bindEvents() {
     $('btnSpin').addEventListener('click', spin);
+    $('btnView3d').addEventListener('click', function () { setViewing3d(true); });
+    $('btnExitView').addEventListener('click', function () { setViewing3d(false); });
     $('btnAgain').addEventListener('click', function () {
       hideReveal(function () { spin(); });
     });
@@ -1199,7 +1316,7 @@
     });
     $('btnOdds').addEventListener('click', function () { openSheet('sheetOdds', { render: renderOdds }); });
     $('btnHistory').addEventListener('click', function () { openSheet('sheetHistory', { render: renderHistory }); });
-    $('btnShareMain').addEventListener('click', function () { openSheet('sheetShare', { render: renderShare }); });
+    $('btnShare').addEventListener('click', function () { openSheet('sheetShare', { render: renderShare }); });
     $('btnSettings').addEventListener('click', function () { openSheet('sheetSettings', { render: renderSettings }); });
     $('btnShareNative').addEventListener('click', nativeShare);
 
@@ -1279,8 +1396,13 @@
     editHost.addEventListener('blur', onEditorBlur, true);
 
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') closeTopSheet();
+      if (e.key === 'Escape') {
+        if (viewing3d) { setViewing3d(false); return; }
+        closeTopSheet();
+        return;
+      }
       if (e.key === ' ' || e.key === 'Enter') {
+        if (viewing3d) return;
         if (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
         if (!openSheets.length && !$('reveal').classList.contains('is-open')) { e.preventDefault(); spin(); }
       }
@@ -1315,11 +1437,50 @@
   // metrics and ends up a few pixels too tall.
   function refitWhenSettled() {
     fitUnit();
+    if ($('reveal').classList.contains('is-open')) placeStamp();
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function () { fitUnit(); });
+      document.fonts.ready.then(function () {
+        fitUnit();
+        if ($('reveal').classList.contains('is-open')) placeStamp();
+      });
     }
-    requestAnimationFrame(function () { fitUnit(); });
-    setTimeout(fitUnit, 260);
+    requestAnimationFrame(function () {
+      fitUnit();
+      if ($('reveal').classList.contains('is-open')) placeStamp();
+    });
+    setTimeout(function () {
+      fitUnit();
+      if ($('reveal').classList.contains('is-open')) placeStamp();
+    }, 260);
+  }
+
+  /* ------------------------------------------------------------- 3D view */
+  /* A focused "hold the machine and look at it" layer: the page chrome gives
+     way so the cabinet can fill the screen. The chip in the corner enters it,
+     the button at the bottom leaves it, and Escape works too. */
+  var viewing3d = false;
+
+  function setViewing3d(on) {
+    on = !!on;
+    if (viewing3d === on) return true;
+    if (on && (openSheets.length || $('reveal').classList.contains('is-open'))) return false;
+    if (on && !(window.LoveGachaScene && window.LoveGachaScene.kind === 'webgl')) return false;
+    viewing3d = on;
+    document.body.classList.toggle('is-viewing', on);
+    var chip = $('btnView3d');
+    if (chip) chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var S = window.LoveGachaScene;
+    if (S && S.setViewing) S.setViewing(on);
+    if (on && document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    Sound.play('tap');
+    haptic(8);
+    // The cabinet gains the whole stage, so re-fit once the dock is gone.
+    fitUnit();
+    if (fx) fx.resize();
+    requestAnimationFrame(function () { fitUnit(); if (fx) fx.resize(); });
+    setTimeout(function () { fitUnit(); if (fx) fx.resize(); }, 120);
+    setTimeout(function () { fitUnit(); if (fx) fx.resize(); }, 320);
+    return true;
   }
 
   function renderAll() {
@@ -1371,6 +1532,12 @@
     applyState();
     bindEvents();
     refitWhenSettled();
+
+    // The 3D cabinet is a deferred ES module; when it (or its DOM fallback)
+    // is ready the emoji list may need to be painted into the fallback dome.
+    window.addEventListener('lovegacha:scene-ready', function () {
+      renderDomeCaps();
+    });
 
     if (stored && stored.upgraded && stored.upgraded.changed) {
       save();
@@ -1428,6 +1595,8 @@
     showReveal: showReveal,
     sharePrize: sharePrize,
     hideReveal: hideReveal,
+    setViewing: setViewing3d,
+    isViewing: function () { return viewing3d; },
     setLang: function (v) {
       state.lang = v;
       save();

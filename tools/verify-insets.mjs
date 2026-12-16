@@ -98,6 +98,7 @@ const COVER = `(function(){
     var el = n.parentElement;
     if (seen.has(el)) continue;
     seen.add(el);
+    if (el.closest('.m3d-orbit, .dome-caps, .floaty, .scene3d')) continue; // aria-hidden decorations
     if (opacityChain(el) < 0.5) continue;
     var r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) continue;

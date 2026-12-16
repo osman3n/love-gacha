@@ -48,6 +48,17 @@
         again: '再來一次',
         go: '嚟啦嚟啦'
       },
+      draw: {
+        coin: '🪙 投幣中…',
+        turn: '🎰 轉緊啦…',
+        eject: '🥚 有嘢跌出嚟！',
+        open: '✨ 開蛋！'
+      },
+      view: {
+        open: '🧊 3D 睇',
+        exit: '✕ 退出 3D',
+        hint: '揸住部機，拖幾下睇真啲'
+      },
       dock: {
         edit: '✏️ 獎品設定',
         odds: '📊 機會率一覽',
@@ -293,6 +304,17 @@
         iphone: '📱 iPhone'
       },
       spin: { start: 'Start drawing', spinning: 'Spinning…', again: 'One more', go: 'HERE IT COMES' },
+      draw: {
+        coin: '🪙 Dropping a coin…',
+        turn: '🎰 Turning, turning…',
+        eject: '🥚 Out comes a capsule!',
+        open: '✨ Opening it!'
+      },
+      view: {
+        open: '🧊 3D view',
+        exit: '✕ Exit 3D',
+        hint: 'Hold the machine and drag to look around'
+      },
       dock: {
         edit: '✏️ Prizes',
         odds: '📊 Odds',

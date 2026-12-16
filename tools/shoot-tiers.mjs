@@ -4,6 +4,7 @@ import { serve, launchChrome, openPage, evaluate, screenshot, closeChrome, sleep
 const OUT = path.join(ROOT, '.tmp', 'shots');
 const { server, url } = await serve();
 const { proc, wsUrl } = await launchChrome(9333);
+let fails = 0;
 
 try {
   const cdp = await CDP.connect(wsUrl);
@@ -24,6 +25,16 @@ try {
       return { skip: false, name: p.name, tier: t };
     })()`);
     await sleep(1300);
+    // Let the slam animation finish so the sticker is measured at its real size,
+    // not mid-slam (it scales up before it settles).
+    for (let g = 0; g < 40; g++) {
+      const running = await evaluate(page, `(function(){
+        var s = document.getElementById('stamp');
+        return s.getAnimations().some(function (a) { return a.playState === 'running'; });
+      })()`);
+      if (!running) break;
+      await sleep(100);
+    }
     const layout = await evaluate(page, `(function(){
       var card = document.getElementById('card').getBoundingClientRect();
       var stamp = document.getElementById('stamp');
@@ -41,9 +52,9 @@ try {
       };
     })()`);
     console.log(`${tier}: ${JSON.stringify(layout)}`);
-    if (!layout.cardInView) console.error(`  FAIL ${tier} card off-screen`);
-    if (layout.stampOverlapsName) console.error(`  FAIL ${tier} stamp covers the prize name`);
-    if (layout.stampOverlapsChip && tier === 'common') console.error(`  FAIL ${tier} stamp covers the tier chip`);
+    if (!layout.cardInView) { fails++; console.error(`  FAIL ${tier} card off-screen`); }
+    if (layout.stampOverlapsName) { fails++; console.error(`  FAIL ${tier} stamp covers the prize name`); }
+    if (layout.stampOverlapsChip) { fails++; console.error(`  FAIL ${tier} stamp covers the tier chip`); }
     await screenshot(page, path.join(OUT, `reveal-${tier}.png`));
     await evaluate(page, `window.__loveGacha.hideReveal(); true`);
     await sleep(400);
@@ -56,3 +67,5 @@ try {
   await closeChrome(proc);
   await sleep(300);
 }
+console.log(fails ? `\\n${fails} tier check(s) failed` : '\\nall tier cards clear');
+if (fails) process.exitCode = 1;
