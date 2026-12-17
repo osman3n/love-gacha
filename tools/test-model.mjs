@@ -174,4 +174,20 @@ test('the whatever-you-say voucher is the mythic grand prize', () => {
   assert.equal(M.totalWeight(daily), 100);
 });
 
+test('the machine ships nine skins, including Hong Kong and midnight noodle', () => {
+  assert.equal(M.SKINS.length, 9);
+  assert.ok(M.SKINS.indexOf('hk') >= 0 && M.SKINS.indexOf('noodle') >= 0);
+  assert.equal(new Set(M.SKINS).size, M.SKINS.length, 'skin ids are unique');
+});
+
+test('hidden eggs are a fixed, clean set', () => {
+  assert.equal(M.EGGS.length, 12);
+  assert.equal(new Set(M.EGGS).size, 12, 'egg ids are unique');
+  assert.deepEqual(M.defaultState().eggs, [], 'a new machine has nothing unlocked');
+  // Junk, wrong types and duplicates are dropped; the good ids survive in order.
+  const clean = M.sanitizeState({ eggs: ['hello', 'nope', 'hello', 3, null, 'orbit', 'noodle'] }).eggs;
+  assert.deepEqual(clean, ['hello', 'orbit', 'noodle']);
+  assert.deepEqual(M.sanitizeState({ eggs: 'hello' }).eggs, []);
+});
+
 console.log('\n' + passed + ' checks passed');

@@ -43,7 +43,7 @@ try {
   await sleep(1200);
 
   const boot = J(await evaluate(page, '({ attr: document.documentElement.getAttribute("data-skin"), theme: window.LoveGachaScene.theme(), themes: window.LoveGachaScene.themes(), toys: window.LoveGachaScene.backdropCount() })'));
-  check('live boots in the sweet skin with seven themes', boot.attr === 'sweet' && boot.theme === 'sweet' && boot.themes.length === 7 && boot.toys >= 12, boot);
+  check('live boots in the sweet skin with nine themes', boot.attr === 'sweet' && boot.theme === 'sweet' && boot.themes.length === 9 && boot.toys >= 12, boot);
 
   await evaluate(page, 'document.getElementById("btnSettings").click()');
   await sleep(800);
@@ -53,7 +53,7 @@ try {
     var picker = pickers[pickers.length - 1];
     return { head: picker.parentNode.querySelector('.switch-row__title').textContent, chips: Array.prototype.slice.call(picker.querySelectorAll('.tier-chip')).map(function (c) { return c.textContent; }) };
   })()`));
-  check('live settings lists seven skin chips in Chinese', chips.chips.length === 7 && chips.chips.indexOf('貓貓 🐱') >= 0 && chips.head === '扭蛋機皮膚', chips);
+  check('live settings lists nine skin chips in Chinese', chips.chips.length === 9 && chips.chips.indexOf('貓貓 🐱') >= 0 && chips.chips.indexOf('🇭🇰 香港 HK') >= 0 && chips.chips.indexOf('🍜 宵夜') >= 0 && chips.head === '扭蛋機皮膚', chips);
 
   await evaluate(page, `(function(){ var ps = document.querySelectorAll('#sheetSettings .tier-picker'); var picker = ps[ps.length - 1]; picker.querySelectorAll('.tier-chip')[6].click(); return true; })()`);
   await sleep(700);

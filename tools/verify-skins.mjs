@@ -37,7 +37,7 @@ async function drag(page, from, to, steps = 12) {
   await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: to[0], y: to[1], button: 'left', buttons: 0, clickCount: 1 });
 }
 
-const SKINS = ['sweet', 'boyfriend', 'christmas', 'halloween', 'bloody', 'programmer', 'cat'];
+const SKINS = ['sweet', 'boyfriend', 'christmas', 'halloween', 'bloody', 'programmer', 'cat', 'hk', 'noodle'];
 
 try {
   const page = await openPage(cdp, url + '/index.html', { width: 430, height: 932, scale: 2 });
@@ -52,7 +52,7 @@ try {
   await sleep(1200);
 
   const themes = J(await evaluate(page, 'window.LoveGachaScene.themes()'));
-  check('seven themes are exposed', themes.length === 7 && SKINS.every((s) => themes.indexOf(s) >= 0), themes);
+  check('nine themes are exposed', themes.length === 9 && SKINS.every((s) => themes.indexOf(s) >= 0), themes);
   const toys = J(await evaluate(page, 'window.LoveGachaScene.backdropCount()'));
   check('backdrop toys are in the scene', toys >= 12, toys);
   const boot = J(await evaluate(page, '({ skin: window.__loveGacha.skin(), attr: document.documentElement.getAttribute("data-skin"), theme: window.LoveGachaScene.theme() })'));
@@ -69,8 +69,8 @@ try {
     var head = picker.parentNode.querySelector('.switch-row__title');
     return { head: head ? head.textContent : '', chips: chips };
   })()`));
-  check('settings shows the skin section in Chinese', rowInfo.head === '扭蛋機皮膚' && rowInfo.chips.length === 7, rowInfo);
-  check('skin labels are Traditional Chinese', rowInfo.chips.indexOf('貓貓 🐱') >= 0 && rowInfo.chips.indexOf('IT 狗 🐶') >= 0, rowInfo.chips);
+  check('settings shows the skin section in Chinese', rowInfo.head === '扭蛋機皮膚' && rowInfo.chips.length === 9, rowInfo);
+  check('skin labels are Traditional Chinese', rowInfo.chips.indexOf('貓貓 🐱') >= 0 && rowInfo.chips.indexOf('IT 狗 🐶') >= 0 && rowInfo.chips.indexOf('🇭🇰 香港 HK') >= 0 && rowInfo.chips.indexOf('🍜 宵夜') >= 0, rowInfo.chips);
   await screenshot(page, path.join(root, '.tmp', 'shots', 'skin-settings-zh.png'));
 
   /* click each chip, check state + DOM + scene + pixels */
@@ -102,8 +102,8 @@ try {
     seenHashes.add(st.snap.hash);
     if (id !== 'sweet') check('floaty swaps for ' + id, st.floaty && st.floaty !== 'none', st.floaty);
   }
-  check('every chip really took effect', seenBodies.size === 7, { n: seenBodies.size });
-  check('skins differ visually', seenHashes.size >= 6, { n: seenHashes.size });
+  check('every chip really took effect', seenBodies.size === 9, { n: seenBodies.size });
+  check('skins differ visually', seenHashes.size >= 8, { n: seenHashes.size });
   await evaluate(page, 'window.__loveGacha.closeSheet()');
   await sleep(400);
 
@@ -129,7 +129,7 @@ try {
     var picker = pickers[pickers.length - 1];
     return { head: picker.parentNode.querySelector('.switch-row__title').textContent, chips: Array.prototype.slice.call(picker.querySelectorAll('.tier-chip')).map(function (c) { return c.textContent; }) };
   })()`));
-  check('skin section follows the language', enRow.head === 'Machine skin' && enRow.chips.indexOf('Cat 🐱') >= 0 && enRow.chips.indexOf('Sweet pink 🍬') >= 0, enRow);
+  check('skin section follows the language', enRow.head === 'Machine skin' && enRow.chips.length === 9 && enRow.chips.indexOf('Cat 🐱') >= 0 && enRow.chips.indexOf('Sweet pink 🍬') >= 0 && enRow.chips.indexOf('Hong Kong HK 🇭🇰') >= 0 && enRow.chips.indexOf('Midnight noodle 🍜') >= 0, enRow);
   await evaluate(page, 'window.__loveGacha.closeSheet(); window.__loveGacha.setLang("zh")');
   await sleep(500);
 

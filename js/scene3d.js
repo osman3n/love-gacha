@@ -144,6 +144,90 @@ import * as THREE from '../vendor/three.module.min.js';
     return t;
   }
 
+  /* A detective ... sorry, an IT dog's checked shirt. */
+  function plaidTexture() {
+    var c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    var g = c.getContext('2d');
+    g.fillStyle = '#5d93cf'; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = 'rgba(255,255,255,0.55)';
+    for (var i = 4; i < 64; i += 16) { g.fillRect(i, 0, 4, 64); g.fillRect(0, i, 64, 4); }
+    g.fillStyle = 'rgba(20,30,78,0.55)';
+    for (var j = 10; j < 64; j += 16) { g.fillRect(j, 0, 2, 64); g.fillRect(0, j, 64, 2); }
+    var t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(3, 1.5);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  /* Staff pass of the IT department: a small cream card with a bold "IT 狗". */
+  function badgeTexture() {
+    var c = document.createElement('canvas');
+    c.width = 256; c.height = 320;
+    var g = c.getContext('2d');
+    g.clearRect(0, 0, 256, 320);
+    g.fillStyle = '#fffdf4';
+    g.beginPath();
+    var r = 26, x = 8, y = 8, w = 240, h = 304;
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#2f62b8';
+    g.fillRect(8, 44, 240, 58);
+    g.fillStyle = '#fffdf4';
+    g.font = '700 26px Fredoka, "Trebuchet MS", Arial, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('IT DEPT.', 128, 74);
+    g.fillStyle = '#2a1730';
+    g.font = '700 92px "Microsoft JhengHei", "PingFang HK", "Noto Sans HK", sans-serif';
+    g.fillText('IT 狗', 128, 188);
+    g.fillStyle = '#d2487a';
+    g.font = '700 24px Fredoka, "Trebuchet MS", Arial, sans-serif';
+    g.fillText('#404 NOT FOUND', 128, 274);
+    g.strokeStyle = '#2a1730';
+    g.lineWidth = 8;
+    g.beginPath(); g.roundRect ? g.roundRect(8, 8, 240, 304, 26) : g.rect(8, 8, 240, 304); g.stroke();
+    var t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  }
+
+  /* A glowing signboard for the Hong Kong night. Transparent background so only
+     the lit strokes and their halo appear on the frame. */
+  function neonTexture() {
+    var c = document.createElement('canvas');
+    c.width = 512; c.height = 160;
+    var g = c.getContext('2d');
+    g.clearRect(0, 0, 512, 160);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '700 92px "Microsoft JhengHei", "PingFang HK", "Noto Sans HK", "Heiti TC", sans-serif';
+    g.shadowColor = '#ff4fa3';
+    g.shadowBlur = 26;
+    g.fillStyle = '#ffd9f1';
+    g.fillText('香港', 214, 86);
+    g.shadowColor = '#25e6ff';
+    g.fillStyle = '#d9fbff';
+    g.fillText('♥', 384, 86);
+    g.shadowBlur = 12;
+    g.lineWidth = 3;
+    g.strokeStyle = '#ffe6fb';
+    g.strokeText('香港', 214, 86);
+    g.strokeStyle = '#c8f8ff';
+    g.strokeText('♥', 384, 86);
+    var t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  }
+
   /* ------------------------------------------------------------- geometry */
 
   function roundedRectShape(w, h, r) {
@@ -416,6 +500,18 @@ import * as THREE from '../vendor/three.module.min.js';
       hearts: [0xff91a8, 0xffcb63, 0xb98a66, 0xf6c6d3],
       hemiSky: 0xfff5e2, hemiGround: 0xffcbb5, fill: 0xc8f0ff, rim: 0xffe8c4,
       capsules: [['#ff91a8', '#ffd166'], ['#ffd8bd', '#f3b28e'], ['#ffe9b0', '#ffb85c'], ['#c8f0ff', '#7ab7ff'], ['#ffb3c8', '#ff7a9a'], ['#d9b99a', '#a06b4a'], ['#fff3e0', '#ffc7a6'], ['#ffffff', '#ffe6d2'], ['#ffc38f', '#e58c5e'], ['#ffe27a', '#ffb020']]
+    },
+    hk: {
+      body: 0x5a4bc4, deep: 0x261b66, cream: 0xfff3e2, gold: 0xffd166, mint: 0x36d9e8, dark: 0x0e0a2a, glass: 0xd6f6ff,
+      hearts: [0xff5fae, 0x3fe3f5, 0xffd166, 0xfff3e2],
+      hemiSky: 0xffe3f2, hemiGround: 0x2b2a6b, fill: 0x55ddff, rim: 0xff7ad0,
+      capsules: [['#ff5fae', '#ffd166'], ['#3fe3f5', '#1678ff'], ['#ffd166', '#ff8a00'], ['#b39dff', '#5b3cff'], ['#ffffff', '#ffb3e0'], ['#63ffd9', '#0eb8a6'], ['#ffe066', '#ff4f8a'], ['#9ad7ff', '#3d8bff'], ['#ff9c8a', '#ff3d6e'], ['#e0ccff', '#8f66ff']]
+    },
+    noodle: {
+      body: 0xd98a34, deep: 0x7a3415, cream: 0xfff1d6, gold: 0xffd166, mint: 0x4fd1a0, dark: 0x24120c, glass: 0xfff0da,
+      hearts: [0xffb347, 0xffe066, 0xff7a59, 0x4fd1a0],
+      hemiSky: 0xffe9c8, hemiGround: 0x7a452a, fill: 0xffca8c, rim: 0xffa04d,
+      capsules: [['#ffb347', '#ff7a1a'], ['#ffe066', '#ff9f1c'], ['#fff1d6', '#e9a44c'], ['#4fd1a0', '#127a5c'], ['#ff9c8a', '#e0432f'], ['#ffe9b8', '#ffb347'], ['#ffd1a8', '#ff8a5c'], ['#ffffff', '#ffe6c2'], ['#b9f6e6', '#36d9b7'], ['#ffc38f', '#e58c5e']]
     }
   };
   var currentSkin = 'sweet';
@@ -652,6 +748,17 @@ import * as THREE from '../vendor/three.module.min.js';
     mesh.position.set(x || 0, y || 0, z || 0);
     return mesh;
   }
+  /* A thin rod joining two points — lanyards, chopsticks, lamp arms. */
+  function betweenPoints(ax, ay, az, bx, by, bz, r, material) {
+    var a = new THREE.Vector3(ax, ay, az);
+    var b = new THREE.Vector3(bx, by, bz);
+    var dir = b.clone().sub(a);
+    var len = dir.length();
+    var m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), material);
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    return m;
+  }
 
   /* Relaxation: keeps every capsule at least one diameter away from every
      other capsule and inside the glass, every frame (18 tiny bodies). */
@@ -823,8 +930,45 @@ import * as THREE from '../vendor/three.module.min.js';
     part = ball(0.05, tongueMat, 0.9, 0.75, 1.3); part.position.set(0, -0.14, 0.26); part.rotation.x = 0.5; tk.add(part);
     part = ball(0.1, matDeep, 0.55, 1.55, 0.7); part.position.set(-0.24, 0.02, -0.02); part.rotation.z = 0.45; tk.add(part);
     part = ball(0.1, matDeep, 0.55, 1.55, 0.7); part.position.set(0.24, 0.02, -0.02); part.rotation.z = -0.45; tk.add(part);
-    tk.position.set(0, 2.0, 0.05);
+    tk.position.set(0, 2.1, 0.05);
     group.add(tk);
+
+    /* HK IT 狗: round black glasses, a mop of hair that has seen deadlines,
+       a checked shirt collar, and the staff pass round its neck. */
+    var frameMat = localMat(0x1c1622, 0.28, 0.25);
+    var lensMat = new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.22, depthWrite: false });
+    tk.add(placed(ringTorus(0.105, 0.022, frameMat), -0.105, 0.06, 0.235));
+    tk.add(placed(ringTorus(0.105, 0.022, frameMat), 0.105, 0.06, 0.235));
+    tk.add(placed(circularDisc(0.098, 0.008, lensMat, 20), -0.105, 0.06, 0.23));
+    tk.add(placed(circularDisc(0.098, 0.008, lensMat, 20), 0.105, 0.06, 0.23));
+    tk.add(placed(new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.024, 0.026), frameMat), 0, 0.072, 0.243));
+    tk.add(placed(new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.024, 0.24), frameMat), -0.235, 0.07, 0.125));
+    tk.add(placed(new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.024, 0.24), frameMat), 0.235, 0.07, 0.125));
+    [[-0.09, 0.2, 0, 0.5], [0, 0.238, 0, 0.06], [0.09, 0.2, 0, -0.5]].forEach(function (h) {
+      var tuft = coneShape(0.058, 0.18, 10, matDark);
+      tuft.position.set(h[0], h[1], h[2]);
+      tuft.rotation.z = h[3];
+      tk.add(tuft);
+    });
+    var plaidMat = new THREE.MeshStandardMaterial({ map: plaidTexture(), roughness: 0.62, side: THREE.DoubleSide });
+    var dogCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.335, 0.2, 24, 1, true), plaidMat);
+    dogCollar.position.set(0, 1.9, 0.03);
+    group.add(dogCollar);
+    var badgeMat = new THREE.MeshBasicMaterial({ map: badgeTexture(), transparent: true, toneMapped: false });
+    group.add(placed(roundedSlab(0.27, 0.335, 0.035, 0.05, 0.012, matCream), 0, 1.4, 0.94));
+    group.add(placed(new THREE.Mesh(new THREE.PlaneGeometry(0.235, 0.295), badgeMat), 0, 1.4, 0.96));
+    group.add(betweenPoints(-0.1, 1.84, 0.36, -0.05, 1.46, 0.935, 0.018, matCream));
+    group.add(betweenPoints(0.1, 1.84, 0.36, 0.05, 1.46, 0.935, 0.018, matCream));
+    /* The obligatory shirt pocket with two pens. */
+    group.add(placed(roundedSlab(0.3, 0.2, 0.02, 0.035, 0.008, localMat(0x4a86c8, 0.55, 0.02)), 0.62, -1.34, 0.858));
+    group.add(placed(stick(0.016, 0.15, matGold, 8), 0.55, -1.23, 0.866));
+    group.add(placed(stick(0.016, 0.13, matDark, 8), 0.69, -1.24, 0.866));
+    /* A mug of coffee that has long gone cold. */
+    group.add(placed(stick(0.085, 0.16, matCream, 18), -0.84, -1.85, 0.9));
+    var mugHandle = ringTorus(0.055, 0.02, matCream);
+    mugHandle.position.set(-0.735, -1.85, 0.9);
+    group.add(mugHandle);
+    group.add(placed(stick(0.07, 0.012, localMat(0x5a2d18, 0.4, 0), 18), -0.84, -1.769, 0.9));
     var dogTail = ringTorus(0.2, 0.065, matDeep, Math.PI * 1.25);
     dogTail.position.set(1.2, -1.35, 0.1);
     dogTail.rotation.set(0.3, 0.4, -0.5);
@@ -884,6 +1028,257 @@ import * as THREE from '../vendor/three.module.min.js';
     kitKnobs.cat = tk;
     knob.add(tk);
 
+    /* ------------------------------------ pass two: signature hardware
+       Each skin gets props that change its silhouette, not just its paint:
+       toppers, base trim, collar jewellery, shop signs and counter clutter. */
+
+    /* sweet: piped frosting along the base, a lollipop garden either side. */
+    group = kitGroups.sweet;
+    for (var sw = -3; sw <= 3; sw++) {
+      var dollop = ball(0.085, matCream, 1, 0.8, 0.62);
+      dollop.position.set(sw * 0.31, -1.928, 0.945);
+      group.add(dollop);
+    }
+    function lollipop(x) {
+      var lg = new THREE.Group();
+      lg.add(placed(stick(0.03, 0.8, matCream, 10), 0, -0.4, 0));
+      lg.add(placed(ball(0.19, matDeep, 1, 1, 0.44), 0, 0.04, 0));
+      lg.add(placed(ringTorus(0.11, 0.032, matCream), 0, 0.04, 0.09));
+      lg.add(placed(ringTorus(0.045, 0.02, matGold), 0, 0.04, 0.1));
+      lg.position.set(x, -1.5, 0.16);
+      lg.rotation.z = x < 0 ? 0.2 : -0.2;
+      return lg;
+    }
+    group.add(lollipop(-1.22), lollipop(1.22));
+
+    /* boyfriend: a tilted halo round the collar, rocket fins, porthole lights. */
+    group = kitGroups.boyfriend;
+    var haloRing = ringTorus(1.29, 0.042, matGold);
+    haloRing.rotation.x = Math.PI / 2;
+    haloRing.position.y = 0.36;
+    group.add(haloRing);
+    var finShape = shapeFrom([[0, 0.3], [0.26, 0.12], [0.2, -0.3], [0, -0.22]]);
+    var finR = extrudeFlat(finShape, 0.09, matDeep, 0.02);
+    finR.position.set(1.15, -1.58, 0.06);
+    group.add(finR);
+    var finL = extrudeFlat(finShape, 0.09, matDeep, 0.02);
+    finL.position.set(-1.15, -1.58, 0.06);
+    finL.scale.x = -1;
+    group.add(finL);
+    [-0.46, 0, 0.46].forEach(function (px, pi) {
+      group.add(placed(circularDisc(0.06, 0.03, pi === 1 ? matDeep : matGold, 16), px, -2.14, 0.966));
+    });
+
+    /* christmas: a fur collar, wrapped presents under the dome, holly on the plaque. */
+    group = kitGroups.christmas;
+    var furRing = ringTorus(1.13, 0.06, matCream);
+    furRing.rotation.x = Math.PI / 2;
+    furRing.position.y = 0.24;
+    group.add(furRing);
+    function gift(x, y, w, h, d, bodyM, ribbonM) {
+      var gg = new THREE.Group();
+      var box = roundedSlab(w, h, d, 0.04, 0.015, bodyM);
+      gg.add(box);
+      var lid = roundedSlab(w + 0.05, 0.06, d + 0.05, 0.04, 0.012, ribbonM);
+      lid.position.y = h / 2 - 0.005;
+      gg.add(lid);
+      var r1 = roundedSlab(0.07, h + 0.06, d + 0.065, 0.02, 0.006, ribbonM);
+      gg.add(r1);
+      var r2 = roundedSlab(w + 0.055, h + 0.06, 0.07, 0.02, 0.006, ribbonM);
+      gg.add(r2);
+      gg.position.set(x, y, 0.9);
+      return gg;
+    }
+    group.add(gift(-0.86, -1.8, 0.34, 0.26, 0.3, matDeep, matCream));
+    group.add(gift(0.84, -1.82, 0.28, 0.22, 0.26, matGold, matDeep));
+    [[-0.6, -0.29], [0.6, -0.29]].forEach(function (hp) {
+      var holly = new THREE.Group();
+      [[0, 0, 0.5], [-0.09, 0.02, 0.05], [0.09, 0.02, -0.05]].forEach(function (lf) {
+        var leaf = ball(0.055, matMint, 1.5, 0.75, 0.35);
+        leaf.position.set(lf[0], lf[1], 0);
+        leaf.rotation.z = lf[2];
+        holly.add(leaf);
+      });
+      holly.add(placed(ball(0.03, localMat(0xd9384a, 0.3, 0.05)), -0.02, 0.02, 0.03));
+      holly.add(placed(ball(0.03, localMat(0xd9384a, 0.3, 0.05)), 0.04, -0.01, 0.03));
+      holly.position.set(hp[0], hp[1], 0.862);
+      group.add(holly);
+    });
+
+    /* halloween: a witch hat on the stem, a ghost and a tiny pumpkin on the base. */
+    group = kitGroups.halloween;
+    var hatGroup = new THREE.Group();
+    var hatBrimH = ringTorus(0.26, 0.045, matDeep);
+    hatBrimH.rotation.x = Math.PI / 2;
+    hatGroup.add(hatBrimH);
+    var hatConeH = coneShape(0.19, 0.28, 16, matDark);
+    hatConeH.position.y = 0.16;
+    hatGroup.add(hatConeH);
+    var hatBand = ringTorus(0.155, 0.036, matGold);
+    hatBand.rotation.x = Math.PI / 2;
+    hatBand.position.y = 0.07;
+    hatGroup.add(hatBand);
+    hatGroup.position.set(0.03, 2.04, 0.0);
+    hatGroup.rotation.z = 0.2;
+    group.add(hatGroup);
+    var ghostG = new THREE.Group();
+    ghostG.add(ball(0.12, matCream, 1, 1.05, 0.9));
+    ghostG.add(placed(ball(0.022, matDark), -0.045, 0.03, 0.105));
+    ghostG.add(placed(ball(0.022, matDark), 0.045, 0.03, 0.105));
+    ghostG.position.set(-0.86, -1.8, 0.9);
+    group.add(ghostG);
+    var miniPumpkin = ball(0.12, localMat(0xff8a2b, 0.45, 0.02), 1.15, 0.85, 0.95);
+    miniPumpkin.position.set(0.86, -1.81, 0.9);
+    group.add(miniPumpkin);
+    group.add(placed(stick(0.028, 0.07, stemMat, 8), 0.86, -1.7, 0.9));
+
+    /* bloody: folded black wings, a candelabra pair and velvet swags on the collar. */
+    group = kitGroups.bloody;
+    var bWingA = extrudeFlat(shapeFrom([[-0.08, 0.32], [0.22, 0.0], [0.04, -0.3], [-0.08, -0.08]]), 0.08, matDark, 0.02);
+    var bWingB = extrudeFlat(shapeFrom([[-0.06, 0.16], [0.18, -0.02], [0.02, -0.26], [-0.06, -0.1]]), 0.08, matDark, 0.02);
+    var bwr1 = bWingA.clone(); bwr1.position.set(1.16, -0.43, 0.08); group.add(bwr1);
+    var bwr2 = bWingB.clone(); bwr2.position.set(1.16, -0.56, 0.09); group.add(bwr2);
+    var bwl1 = bWingA.clone(); bwl1.position.set(-1.16, -0.43, 0.08); bwl1.scale.x = -1; group.add(bwl1);
+    var bwl2 = bWingB.clone(); bwl2.position.set(-1.16, -0.56, 0.09); bwl2.scale.x = -1; group.add(bwl2);
+    function candelabra(x) {
+      var cg = new THREE.Group();
+      cg.add(placed(stick(0.1, 0.05, matGold, 14), 0, 0, 0));
+      cg.add(placed(stick(0.032, 0.34, matCream, 10), 0, 0.19, 0));
+      cg.add(placed(coneShape(0.09, 0.08, 12, matGold), 0, 0.37, 0));
+      cg.add(placed(coneShape(0.05, 0.14, 10, localMat(0xffb347, 0.25, 0)), 0, 0.48, 0));
+      cg.position.set(x, -1.9, 0.9);
+      return cg;
+    }
+    group.add(candelabra(-0.86), candelabra(0.86));
+    [-0.9, -0.45, 0, 0.45, 0.9].forEach(function (sx) {
+      var sz = Math.sqrt(Math.max(0.02, 1.34 * 1.34 - sx * sx)) + 0.02;
+      var swag = coneShape(0.1, 0.3, 10, matDeep);
+      swag.rotation.z = Math.PI;
+      swag.position.set(sx, 0.02, sz);
+      group.add(swag);
+    });
+
+    /* cat: a yarn ball, toe beans on the base, a pink heart nose on the collar. */
+    group = kitGroups.cat;
+    var yarnPos = [-0.78, -1.78, 0.86];
+    group.add(placed(ball(0.16, matMint), yarnPos[0], yarnPos[1], yarnPos[2]));
+    var wrapA = ringTorus(0.16, 0.02, matDeep);
+    wrapA.position.set(yarnPos[0], yarnPos[1], yarnPos[2]);
+    wrapA.rotation.x = 1.15;
+    group.add(wrapA);
+    var wrapB = ringTorus(0.16, 0.018, matGold);
+    wrapB.position.set(yarnPos[0], yarnPos[1], yarnPos[2]);
+    wrapB.rotation.set(0.35, 0.9, 0.5);
+    group.add(wrapB);
+    group.add(betweenPoints(-0.66, -1.76, 0.94, -0.42, -1.9, 0.95, 0.014, matGold));
+    var catNose = extrudeFlat(shapeFrom([[-0.085, 0.055], [0.085, 0.055], [0, -0.075]]), 0.05, localMat(0xff7d9a, 0.35, 0), 0.012);
+    catNose.position.set(0, 0.1, 1.31);
+    group.add(catNose);
+    [[-0.62, -1.904], [-0.42, -1.896], [0.42, -1.896], [0.62, -1.904]].forEach(function (pb) {
+      group.add(placed(ball(0.062, matCream, 1, 0.7, 0.8), pb[0], pb[1], 0.94));
+    });
+
+    /* hong kong: a neon signboard, red-white-blue base stripes, a Gwun Tong
+       tram on the counter and a glowing ring round the collar. */
+    group = kitFor('hk');
+    group.add(placed(roundedSlab(2.1, 0.105, 0.05, 0.045, 0.02, localMat(0xff3b4a, 0.5, 0.05)), 0, -2.02, 0.945));
+    group.add(placed(roundedSlab(2.1, 0.105, 0.05, 0.045, 0.02, matCream), 0, -2.13, 0.945));
+    group.add(placed(roundedSlab(2.1, 0.105, 0.05, 0.045, 0.02, localMat(0x2f6bff, 0.5, 0.05)), 0, -2.24, 0.945));
+    var signGroup = new THREE.Group();
+    signGroup.add(roundedSlab(1.28, 0.42, 0.08, 0.14, 0.03, matDark));
+    var neonFace = new THREE.Mesh(new THREE.PlaneGeometry(1.14, 0.356), new THREE.MeshBasicMaterial({ map: neonTexture(), transparent: true, toneMapped: false }));
+    neonFace.position.z = 0.056;
+    signGroup.add(neonFace);
+    signGroup.add(placed(stick(0.024, 0.18, matDark, 8), -0.38, -0.26, -0.01));
+    signGroup.add(placed(stick(0.024, 0.18, matDark, 8), 0.38, -0.26, -0.01));
+    signGroup.position.set(0, 2.06, 0.02);
+    group.add(signGroup);
+    var neonRing = new THREE.Mesh(new THREE.TorusGeometry(1.29, 0.028, 10, 80), new THREE.MeshBasicMaterial({ color: 0x33e6ff, toneMapped: false, transparent: true, opacity: 0.86 }));
+    neonRing.rotation.x = Math.PI / 2;
+    neonRing.position.y = 0.3;
+    group.add(neonRing);
+    var tramMat = localMat(0x2fa36b, 0.45, 0.05);
+    var tram = new THREE.Group();
+    tram.add(placed(roundedSlab(0.58, 0.2, 0.2, 0.06, 0.02, tramMat), 0, 0.02, 0));
+    tram.add(placed(roundedSlab(0.54, 0.05, 0.22, 0.04, 0.015, matCream), 0, 0.14, 0));
+    for (var twi = -1; twi <= 1; twi++) {
+      tram.add(placed(roundedSlab(0.1, 0.085, 0.02, 0.02, 0.005, matDark), twi * 0.16, 0.04, 0.103));
+    }
+    tram.add(placed(stick(0.014, 0.16, matDark, 6), 0.05, 0.245, -0.02));
+    tram.add(placed(roundedSlab(0.09, 0.085, 0.04, 0.03, 0.012, matDark), -0.17, -0.105, 0.05));
+    tram.add(placed(roundedSlab(0.09, 0.085, 0.04, 0.03, 0.012, matDark), 0.17, -0.105, 0.05));
+    tram.position.set(0.7, -1.82, 0.86);
+    group.add(tram);
+    group.add(placed(stick(0.04, 0.07, matGold, 10), -0.86, -1.86, 0.9));
+
+    /* noodle: a steaming bowl of wonton noodles on the dome, lanterns, bamboo slats. */
+    group = kitFor('noodle');
+    var bowlMat = new THREE.MeshStandardMaterial({ color: 0xfff1d6, roughness: 0.34, metalness: 0.02, side: THREE.DoubleSide });
+    var bowlPts = [new THREE.Vector2(0.02, 0), new THREE.Vector2(0.2, 0.01), new THREE.Vector2(0.3, 0.06), new THREE.Vector2(0.37, 0.18), new THREE.Vector2(0.4, 0.3), new THREE.Vector2(0.42, 0.32)];
+    var bowlMesh = new THREE.Mesh(new THREE.LatheGeometry(bowlPts, 32), bowlMat);
+    /* Tilted toward the viewer so the toppings actually read from the front. */
+    var bowlGroup = new THREE.Group();
+    bowlGroup.position.set(0, 1.87, 0.0);
+    bowlGroup.rotation.x = 0.52;
+    group.add(bowlGroup);
+    bowlGroup.add(bowlMesh);
+    var noodleMat = localMat(0xffd166, 0.45, 0.04);
+    var noodleTop = ringTorus(0.29, 0.045, noodleMat);
+    noodleTop.rotation.x = Math.PI / 2;
+    noodleTop.position.set(0, 0.255, 0.0);
+    bowlGroup.add(noodleTop);
+    var swirlA = ringTorus(0.2, 0.035, noodleMat, Math.PI * 1.25);
+    swirlA.rotation.set(Math.PI / 2, 0, 0.6);
+    swirlA.position.set(0.03, 0.28, 0.02);
+    bowlGroup.add(swirlA);
+    var swirlB = ringTorus(0.16, 0.032, noodleMat, Math.PI * 1.1);
+    swirlB.rotation.set(Math.PI / 2, 0, 3.4);
+    swirlB.position.set(0.02, 0.285, 0.03);
+    bowlGroup.add(swirlB);
+    var eggWhite = ball(0.105, matCream, 1, 0.55, 1.05);
+    eggWhite.position.set(0.16, 0.31, 0.05);
+    bowlGroup.add(eggWhite);
+    var eggYolk = ball(0.055, matGold, 1, 0.72, 1);
+    eggYolk.position.set(0.16, 0.34, 0.055);
+    bowlGroup.add(eggYolk);
+    var fishCake = stick(0.075, 0.03, matCream, 18);
+    fishCake.position.set(-0.16, 0.305, 0.04);
+    bowlGroup.add(fishCake);
+    var fishSwirl = ringTorus(0.038, 0.014, localMat(0xff7d9a, 0.35, 0));
+    fishSwirl.rotation.x = Math.PI / 2;
+    fishSwirl.position.set(-0.16, 0.325, 0.04);
+    bowlGroup.add(fishSwirl);
+    var stickMat = localMat(0x9a3418, 0.4, 0.1);
+    bowlGroup.add(betweenPoints(0.24, 0.25, -0.06, 0.62, 0.45, 0.16, 0.021, stickMat));
+    bowlGroup.add(betweenPoints(0.28, 0.25, 0.01, 0.66, 0.44, 0.2, 0.021, stickMat));
+    var puffs = [];
+    for (var sp = 0; sp < 3; sp++) {
+      var puffMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, depthWrite: false });
+      var puff = new THREE.Mesh(new THREE.SphereGeometry(0.06 + sp * 0.012, 12, 8), puffMat);
+      puff.position.set(-0.18 + sp * 0.18, 2.21, 0.1 - sp * 0.03);
+      group.add(puff);
+      puffs.push(puff);
+    }
+    kitTweens.push({ obj: puffs[0], fn: function (t) {
+      for (var q = 0; q < puffs.length; q++) {
+        puffs[q].position.y = 2.21 + Math.sin(t * 1.8 + q * 1.3) * 0.035;
+        puffs[q].material.opacity = 0.12 + 0.12 * (0.5 + 0.5 * Math.sin(t * 1.5 + q * 2));
+      }
+    } });
+    [-1, 1].forEach(function (side) {
+      group.add(betweenPoints(side * 0.46, 1.72, 0.12, side * 0.66, 1.94, 0.1, 0.018, matDark));
+      var lantern = ball(0.115, localMat(0xff5a36, 0.5, 0.02), 1, 1.15, 1);
+      lantern.position.set(side * 0.66, 1.82, 0.1);
+      group.add(lantern);
+      group.add(placed(stick(0.04, 0.04, matGold, 10), side * 0.66, 1.955, 0.1));
+      group.add(placed(coneShape(0.035, 0.11, 8, matGold), side * 0.66, 1.68, 0.1));
+    });
+    for (var sl = -3; sl <= 3; sl++) {
+      var slat = roundedSlab(0.15, 0.28, 0.05, 0.035, 0.012, sl % 2 ? matCream : matDeep);
+      slat.position.set(sl * 0.3, -2.1, 0.945);
+      group.add(slat);
+    }
+
     kitMeshCount = 0;
     Object.keys(kitGroups).forEach(function (k) {
       kitGroups[k].traverse(function (o) { if (o.isMesh) kitMeshCount++; });
@@ -925,7 +1320,7 @@ import * as THREE from '../vendor/three.module.min.js';
     }
     for (var k in kitGroups) kitGroups[k].visible = (k === currentSkin);
     for (var kk in kitKnobs) kitKnobs[kk].visible = (kk === currentSkin);
-    var roundKnob = currentSkin === 'sweet' || currentSkin === 'christmas' || currentSkin === 'halloween' || currentSkin === 'bloody';
+    var roundKnob = currentSkin === 'sweet' || currentSkin === 'christmas' || currentSkin === 'halloween' || currentSkin === 'bloody' || currentSkin === 'hk' || currentSkin === 'noodle';
     handleA.visible = roundKnob;
     handleB.visible = roundKnob;
     knobCap.visible = roundKnob;

@@ -43,6 +43,10 @@
     document.documentElement.setAttribute('data-skin', skin);
     var S = window.LoveGachaScene;
     if (S && typeof S.setTheme === 'function') S.setTheme(skin);
+    // A skin is a whole little world, not a paint job: the title, subtitle and
+    // marquee all speak in its voice.
+    renderForWhom();
+    renderRibbon();
   }
 
   function applyLang() {
@@ -186,13 +190,16 @@
     $('btnApplyBalanced').textContent = t('balanced.apply');
     $('welcomeTitle').textContent = t('welcome.title');
     $('welcomeHint').textContent = t('welcome.hint');
+    $('eggsTitle').textContent = t('eggs.sheetTitle');
+    $('eggsHint').textContent = t('eggs.sheetHint');
     /* Only buttons carry a label — the scrim also has data-close and would
        otherwise get its own caption painted into the top-left corner. */
     document.querySelectorAll('button[data-close]:not(.icon-btn)').forEach(function (el) {
       var id = el.getAttribute('data-close');
       var key = id === 'sheetOdds' ? 'odds.ok' : id === 'sheetHistory' ? 'history.close' :
         id === 'sheetShare' ? 'share.close' : id === 'sheetBalanced' ? 'balanced.cancel' :
-          id === 'sheetEdit' ? 'editor.done' : id === 'sheetSettings' ? 'settings.done' : null;
+          id === 'sheetEdit' ? 'editor.done' : id === 'sheetSettings' ? 'settings.done' :
+            id === 'sheetEggs' ? 'eggs.close' : null;
       if (key) el.textContent = t(key);
     });
   }
@@ -201,8 +208,10 @@
 
   function renderForWhom() {
     var key = state.forWhom === 'bf' ? 'bf' : state.forWhom === 'gf' ? 'gf' : state.forWhom === 'both' ? 'both' : 'none';
-    var conf = I.get('hero.' + key) || I.get('hero.none');
-    var line = conf.line;
+    var hero = I.get('hero.' + key) || I.get('hero.none');
+    var world = I.get('worlds.' + currentSkin() + '.' + key);
+    var conf = world || hero;
+    var line = (hero && hero.line) || '';
     if (state.toName) line = 'FOR ' + state.toName.toUpperCase();
     var lineEl = $('forLine');
     var changed = lineEl.textContent !== line;
@@ -253,15 +262,23 @@
     var el = $('ribbon');
     var whoKey = state.forWhom === 'bf' ? 'bf' : state.forWhom === 'gf' ? 'gf' : state.forWhom === 'both' ? 'both' : 'none';
     var who = t('who.' + whoKey) || t('who.none');
-    var lines = I.get('ribbon') || [];
+    var skin = currentSkin();
+    var themed = I.get('skinRibbons.' + skin);
+    var lines = (themed && themed.length ? themed : I.get('ribbon')) || [];
     if (!lines.length) { el.textContent = ''; return; }
-    el.textContent = I.fmt(lines[Math.floor(Math.random() * lines.length)], { who: who });
+    var idx = Math.floor(Math.random() * lines.length);
+    if (lines.length > 1 && idx === lastRibbonIndex) idx = (idx + 1 + Math.floor(Math.random() * (lines.length - 1))) % lines.length;
+    lastRibbonIndex = idx;
+    el.dataset.skin = skin;
+    el.textContent = I.fmt(lines[idx], { who: who });
     if (opts && opts.swap && !isReduced()) {
       el.classList.remove('is-swapping');
       void el.offsetWidth;
       el.classList.add('is-swapping');
     }
   }
+
+  var lastRibbonIndex = -1;
 
   /* One-shot CSS animations need their class cleared to replay. */
   function replay(el, cls) {
@@ -278,6 +295,95 @@
     s.classList.toggle('is-muted', !state.sound);
     m.classList.toggle('is-muted', !state.music);
     m.style.opacity = state.music ? '' : '0.45';
+  }
+
+  /* ----------------------------------------------------------- easter eggs */
+  /* Twelve little secrets live around the machine. Unlocks are remembered in
+     state.eggs and the journal in Settings is the only place they are listed. */
+
+  var eggTaps = { machine: 0, ribbon: 0 };
+  var eggTapTimers = { machine: null, ribbon: null };
+
+  function hasEgg(id) {
+    return !!(state && Array.isArray(state.eggs) && state.eggs.indexOf(id) >= 0);
+  }
+
+  function foundEggs() {
+    return (state && Array.isArray(state.eggs)) ? state.eggs.filter(function (id) { return M.EGGS.indexOf(id) >= 0; }) : [];
+  }
+
+  function hasAllEggs() {
+    return foundEggs().length >= M.EGGS.length;
+  }
+
+  function unlockEgg(id, opts) {
+    if (!state || M.EGGS.indexOf(id) < 0) return false;
+    if (hasEgg(id)) return false;
+    if (!Array.isArray(state.eggs)) state.eggs = [];
+    state.eggs.push(id);
+    save();
+    if (!(opts && opts.silent)) {
+      var all = hasAllEggs();
+      var name = t('eggs.items.' + id + '.title');
+      if (fx) {
+        fx.toast({
+          icon: '🥚',
+          title: t('eggs.foundTitle'),
+          text: all ? t('eggs.allFound') : t('eggs.foundText', { name: name }),
+          duration: 2600
+        });
+        if (all) setTimeout(function () { fx.confetti(110, 'mythic'); }, 380);
+      }
+      Sound.play('ding', 'rare');
+    }
+    refreshEggBadge();
+    return true;
+  }
+
+  function eggTap(kind, id, needed) {
+    if (!state || hasEgg(id)) return;
+    if (++eggTaps[kind] < needed) {
+      clearTimeout(eggTapTimers[kind]);
+      eggTapTimers[kind] = setTimeout(function () { eggTaps[kind] = 0; }, 2600);
+      return;
+    }
+    eggTaps[kind] = 0;
+    clearTimeout(eggTapTimers[kind]);
+    unlockEgg(id);
+  }
+
+  function refreshEggBadge() {
+    var count = $('eggCount');
+    if (!count) return;
+    var n = foundEggs().length;
+    count.textContent = t('eggs.progress', { n: n, total: M.EGGS.length });
+    var btn = $('btnEggs');
+    if (btn) btn.classList.toggle('is-complete', n >= M.EGGS.length);
+  }
+
+  function renderEggs() {
+    var host = $('eggsBody');
+    if (!host) return;
+    var found = foundEggs();
+    var n = found.length;
+    var pct = Math.round(100 * n / M.EGGS.length);
+    var cards = M.EGGS.map(function (id) {
+      var isFound = found.indexOf(id) >= 0;
+      var it = I.get('eggs.items.' + id) || { icon: '🥚', title: id, hint: '' };
+      return '<div class="egg-card' + (isFound ? ' is-found' : '') + '" data-egg="' + id + '">' +
+        '<div class="egg-card__icon">' + (isFound ? escapeHtml(it.icon) : '🥚') + '</div>' +
+        '<div class="egg-card__body">' +
+          '<div class="egg-card__title">' + escapeHtml(isFound ? it.title : t('eggs.locked')) + '</div>' +
+          '<div class="egg-card__hint">' + escapeHtml(it.hint) + '</div>' +
+        '</div>' +
+        '<div class="egg-card__mark" aria-hidden="true">' + (isFound ? '✓' : '🔒') + '</div>' +
+      '</div>';
+    }).join('');
+    host.innerHTML =
+      '<div class="egg-progress">' +
+        '<div class="egg-progress__label">' + escapeHtml(t('eggs.progress', { n: n, total: M.EGGS.length })) + '</div>' +
+        '<div class="egg-progress__bar"><i style="width:' + pct + '%"></i></div>' +
+      '</div>' + cards;
   }
 
   /* --------------------------------------------------------------- reveal */
@@ -436,6 +542,13 @@
       state.history = [M.historyEntry(prize.prize)].concat(state.history || []);
       state.history = M.sanitizeState({ history: state.history, prizes: state.prizes }).history;
       save();
+      // Easter eggs that only a real draw can prove.
+      unlockEgg('hello');
+      if (prize.prize.tier === 'mythic') unlockEgg('unicorn');
+      var drawHour = new Date().getHours();
+      if (drawHour >= 0 && drawHour < 5) unlockEgg('night');
+      var skinEgg = { programmer: 'cod', hk: 'neon', noodle: 'noodle', cat: 'paw' }[currentSkin()];
+      if (skinEgg) unlockEgg(skinEgg);
 
       if (chuteBall) {
         chuteBall.textContent = prize.prize.emoji;
@@ -617,7 +730,8 @@
     sheetShare: function () { renderShare(); },
     sheetSettings: function () { renderSettings(); },
     sheetBalanced: function () { renderBalanced(); },
-    sheetWelcome: function () { renderWelcome(); }
+    sheetWelcome: function () { renderWelcome(); },
+    sheetEggs: function () { renderEggs(); }
   };
 
   function closeSheet(id) {
@@ -1102,6 +1216,9 @@
     var text = prizeShareText();
     if (!text) return;
     var link = shareLink();
+    // Silent on purpose: the share sheet or copy toast is already the
+    // announcement, and two notifications would stack on the reveal card.
+    unlockEgg('share', { silent: true });
     Sound.play('tap');
     if (navigator.share) {
       navigator.share({ title: t('share.shareTitle'), text: text, url: link })
@@ -1155,12 +1272,14 @@
       ],
       value: state.lang || 'auto',
       onPick: function (v) {
+        var before = currentLocale();
         state.lang = v;
         save();
         applyLang();
         renderAll();
         renderSettings();
         Sound.play('tap');
+        if (currentLocale() !== before) unlockEgg('bilingual');
       }
     });
 
@@ -1268,6 +1387,19 @@
     });
     host.appendChild(nameRow);
 
+    var eggBtn = document.createElement('button');
+    eggBtn.className = 'btn btn--ghost btn--sm egg-open';
+    eggBtn.id = 'btnEggs';
+    eggBtn.innerHTML = '<span aria-hidden="true">🥚</span>' +
+      '<span>' + escapeHtml(t('eggs.open')) + '</span>' +
+      '<span class="egg-count" id="eggCount"></span>';
+    eggBtn.addEventListener('click', function () {
+      Sound.play('tap');
+      openSheet('sheetEggs', { render: renderEggs });
+    });
+    host.appendChild(eggBtn);
+    refreshEggBadge();
+
     var about = document.createElement('p');
     about.className = 'sheet__hint';
     about.style.paddingTop = 'calc(var(--u) * 4)';
@@ -1352,6 +1484,48 @@
     $('btnShare').addEventListener('click', function () { openSheet('sheetShare', { render: renderShare }); });
     $('btnSettings').addEventListener('click', function () { openSheet('sheetSettings', { render: renderSettings }); });
     $('btnShareNative').addEventListener('click', nativeShare);
+
+    /* Little pokes: the cabinet itself, and the marquee above it. */
+    $('machine').addEventListener('click', function (e) {
+      if (viewing3d || openSheets.length || $('reveal').classList.contains('is-open')) return;
+      if (e.target && e.target.closest && e.target.closest('button')) return;
+      eggTap('machine', 'boop', 7);
+    });
+    $('ribbon').addEventListener('click', function () {
+      if (openSheets.length || $('reveal').classList.contains('is-open')) return;
+      eggTap('ribbon', 'ribbon', 5);
+    });
+
+    /* A full dragged turn in 360° mode. Only movement while the finger is
+       holding the cabinet counts, so the idle auto-spin cannot unlock it. */
+    /* Two or more drags in the same direction add up to a full turn; the
+       travel counter is reset when 3D view is entered (see setViewing3d). */
+    window.addEventListener('pointerdown', function (e) {
+      if (!viewing3d || hasEgg('orbit')) return;
+      var S = window.LoveGachaScene;
+      if (!S || typeof S.orbit !== 'function') return;
+      if (!(e.target && e.target.id === 'scene3d')) return;
+      var o = S.orbit();
+      if (!o || !o.dragging) return;
+      orbitDrag.active = true;
+      orbitDrag.lastYaw = o.targetYaw;
+    });
+    window.addEventListener('pointermove', function () {
+      if (!orbitDrag.active || !viewing3d || hasEgg('orbit')) return;
+      var S = window.LoveGachaScene;
+      if (!S || typeof S.orbit !== 'function') return;
+      var o = S.orbit();
+      if (!o || !o.dragging) return;
+      orbitDrag.travel += Math.abs(o.targetYaw - orbitDrag.lastYaw);
+      orbitDrag.lastYaw = o.targetYaw;
+    });
+    function endOrbitDrag() {
+      if (!orbitDrag.active) return;
+      orbitDrag.active = false;
+      if (viewing3d && orbitDrag.travel >= Math.PI * 2 * 0.9) unlockEgg('orbit');
+    }
+    window.addEventListener('pointerup', endOrbitDrag);
+    window.addEventListener('pointercancel', endOrbitDrag);
 
     $('btnPreset').addEventListener('click', function () {
       var order = ['daily', 'chaos', 'spoiled'];
@@ -1492,6 +1666,10 @@
      way so the cabinet can fill the screen. The chip in the corner enters it,
      the button at the bottom leaves it, and Escape works too. */
   var viewing3d = false;
+  /* How far the player has twirled the cabinet while holding a drag, summed
+     across drags within one visit to 3D view. One swipe is narrower than the
+     screen, so a whole turn has to be allowed to add up over several. */
+  var orbitDrag = { travel: 0, lastYaw: 0, active: false };
 
   function setViewing3d(on) {
     on = !!on;
@@ -1499,6 +1677,7 @@
     if (on && (openSheets.length || $('reveal').classList.contains('is-open'))) return false;
     if (on && !(window.LoveGachaScene && window.LoveGachaScene.kind === 'webgl')) return false;
     viewing3d = on;
+    if (on) orbitDrag.travel = 0;
     document.body.classList.toggle('is-viewing', on);
     var chip = $('btnView3d');
     if (chip) chip.setAttribute('aria-pressed', on ? 'true' : 'false');

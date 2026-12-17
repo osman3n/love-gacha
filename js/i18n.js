@@ -34,6 +34,68 @@
         '🌈 概率係假嘅，愛係真嘅 🌈'
       ],
       who: { bf: '男朋友', gf: '女朋友', both: '寶貝', none: '寶貝' },
+      /* Every skin is a little world of its own. The `hero` above stays the
+         default (sweet) voice, including its four recipient-specific subtitles. */
+      worlds: {
+        boyfriend: { title: '男朋友，<br>準備好未？', sub: '撳個掣，今晚嘅甜頭由你揀。' },
+        christmas: { title: '聖誕奇蹟，<br>今晚出現？', sub: '雪落下嘅時候，願望就會抽中。' },
+        halloween: { title: '唔畀糖，<br>就搗蛋！', sub: '撳下個掣，睇下今晚有咩鬼主意。' },
+        bloody: { title: '今晚，<br>愛你一啖。', sub: '血月之下，抽一個刻骨銘心嘅獎。' },
+        programmer: { title: '今次唔係<br>寫 code…', sub: '係時候 debug 你嘅運氣（同個杯）。' },
+        cat: { title: '喵～<br>今晚抽邊粒？', sub: '撳一下，貓貓幫你撥個好運。' },
+        hk: { title: '今晚，<br>叮叮叮！', sub: '霓虹燈下，撳個掣，好運就嚟到。' },
+        noodle: { title: '夜深了，<br>肚餓嗎？', sub: '宵夜檔開爐，落單就有麵食。' }
+      },
+      skinRibbons: {
+        boyfriend: [
+          '💙 男朋友請注意：今晚你係幸運兒 💙',
+          '✨ 為你而轉，為你而中 ✨',
+          '⭐ 你的專屬扭蛋機已啟動 ⭐',
+          '⚡ 男朋友，今晚唔准講「求其」 ⚡'
+        ],
+        christmas: [
+          '🎄 聖誕老人今晚改派扭蛋 🎄',
+          '❄️ 落雪啦，快啲許個願 ❄️',
+          '🎁 好孩子唔會抽到懲罰（應該） 🎁',
+          '🔔 叮叮噹，唔鍾意都要笑 🔔'
+        ],
+        halloween: [
+          '🎃 唔畀糖就抽獎 🎃',
+          '🦇 蝙蝠幫你睇住粒蛋 🦇',
+          '👻 今晚有鬼…仲係一隻好運鬼 👻',
+          '🍬 攞粒糖先，再講今晚運氣 🍬'
+        ],
+        bloody: [
+          '🩸 血月之下，真心話都變得香甜 🩸',
+          '🥀 一朵玫瑰，一句我愛你 🥀',
+          '🖤 今晚唔講道理，只講心跳 🖤',
+          '💔 抽中就唔痛㗎啦…大概 💔'
+        ],
+        programmer: [
+          '💻 IT 狗，你的資訊真的很有用 💻',
+          '🦆 PayPayDuck 過數，運氣即到 🦆',
+          '🧋 智能水杯裝滿，就係好運 🧋',
+          '🐛 你個 code 冇 bug，只係命運有 bug 🐛'
+        ],
+        cat: [
+          '🐾 喵～好運由貓掌批核 🐾',
+          '🧶 撥下毛線，好運即刻滾埋嚟 🧶',
+          '🐱 主子已經批准你抽獎 🐱',
+          '🐟 今晚有魚食，仲有好嘢抽 🐟'
+        ],
+        hk: [
+          '🚋 叮叮～好運到站，請上車 🚋',
+          '🌃 霓虹熄咗，好運仲著緊 🌃',
+          '🧋 一杯奶茶，換你一個笑容 🧋',
+          '🥟 得閒飲茶，唔得閒就抽獎 🥟'
+        ],
+        noodle: [
+          '🍜 咁夜仲未瞓？食碗麵先講 🍜',
+          '🥢 好運翻滾，肚皮滿足 🥢',
+          '🍥 呢碗麵加咗「中獎」做餸 🍥',
+          '🥚 人生冇過唔到嘅夜晚，只有未食嘅宵夜 🥚'
+        ]
+      },
       tags: {
         prizes: '🎁 {n} 個獎品',
         rarest: '🏆 最歐 {pct}',
@@ -156,10 +218,41 @@
           halloween: '萬聖節 🎃',
           bloody: '血腥 🩸',
           programmer: 'IT 狗 🐶',
-          cat: '貓貓 🐱'
+          cat: '貓貓 🐱',
+          hk: '🇭🇰 香港 HK',
+          noodle: '🍜 宵夜'
         },
         name: { title: 'TA 嘅名', hint: '顯示喺頂部，最多 18 個字', placeholder: '例如：小笨蛋' },
         about: 'Love Gacha · 純靜態網頁，資料只存喺呢部手機嘅瀏覽器。<br>將所有獎品同機會率分享俾對方：<b>{n}</b> 個獎品 / 共 <b>{w}</b> 權重。'
+      },
+      eggs: {
+        title: '🥚 神秘彩蛋',
+        hint: '扭蛋機收埋咗 12 隻彩蛋。撳下唔起眼嘅地方，或者帶佢去唔同世界玩。',
+        open: '蛋蛋圖鑑',
+        progress: '已搵到 {n} / {total} 隻',
+        sheetTitle: '🥚 彩蛋圖鑑',
+        sheetHint: '搵到嘅會亮起，未搵到嘅都有提示。慢慢試，唔使急。',
+        close: '知道了',
+        locked: '？？？',
+        unlocked: '已解鎖',
+        stillLocked: '未搵到',
+        foundTitle: 'Hidden egg!',
+        foundText: '搵到彩蛋「{name}」！',
+        allFound: '12 隻彩蛋都搵齊，你係彩蛋獵人！',
+        items: {
+          hello: { icon: '🥚', title: '第一啵', hint: '抽一次獎就會見到佢。' },
+          boop: { icon: '👆', title: '撳機狂魔', hint: '扭蛋機身其實好受落——連撳七下試下。' },
+          ribbon: { icon: '🎊', title: '彩帶突襲', hint: '上面條絲帶唔止識講嘢，連撳五下。' },
+          night: { icon: '🦉', title: '夜貓子', hint: '凌晨零點至五點仲未瞓？抽一鋪。' },
+          unicorn: { icon: '🦄', title: '神話級歐洲人', hint: '抽中神話大獎就會自動解鎖。' },
+          share: { icon: '💌', title: '放閃注意', hint: '抽到獎品之後，撳「分享呢個獎品」。' },
+          orbit: { icon: '🌍', title: '360° 睇真啲', hint: '入「3D 睇」模式，用手指拖住部機轉一個圈。' },
+          bilingual: { icon: '🌏', title: '兩文三語', hint: '喺設定入面轉一次語言。' },
+          cod: { icon: '🐶', title: 'IT 狗報到', hint: '揀「IT 狗」皮膚，然後抽一鋪。' },
+          neon: { icon: '🪩', title: '霓虹之夜', hint: '揀「香港 HK」皮膚，然後抽一鋪。' },
+          noodle: { icon: '🍜', title: '宵夜萬歲', hint: '揀「宵夜」皮膚，然後抽一鋪。' },
+          paw: { icon: '🐾', title: '貓奴認證', hint: '揀「貓貓」皮膚，然後抽一鋪。' }
+        }
       },
       welcome: {
         title: '先講係俾邊個',
@@ -306,6 +399,66 @@
         '🌈 The odds are fake, the love is real 🌈'
       ],
       who: { bf: 'my boy', gf: 'my girl', both: 'babe', none: 'babe' },
+      worlds: {
+        boyfriend: { title: 'Ready,<br>boyfriend?', sub: 'Tap it. Tonight’s treat is your pick.' },
+        christmas: { title: 'A Christmas<br>miracle?', sub: 'When the snow falls, a wish gets drawn.' },
+        halloween: { title: 'Trick or<br>treat?', sub: 'Tap the knob and see what haunts you tonight.' },
+        bloody: { title: 'Tonight,<br>one little bite.', sub: 'Under the blood moon, draw something unforgettable.' },
+        programmer: { title: 'Not writing<br>code tonight…', sub: 'Time to debug your luck (and the mug).' },
+        cat: { title: 'Meow —<br>which capsule?', sub: 'One tap, and the cat paws you some luck.' },
+        hk: { title: 'Tonight,<br>ding ding ding!', sub: 'Under the neon, tap once and luck rolls in.' },
+        noodle: { title: 'Late night,<br>hungry?', sub: 'The midnight stall is open. Draw your dish.' }
+      },
+      skinRibbons: {
+        boyfriend: [
+          '💙 Boyfriend on duty: luck’s on you 💙',
+          '✨ Spinning just for you ✨',
+          '⭐ Your private gacha is awake ⭐',
+          '⚡ Boyfriend: no “whatever” tonight ⚡'
+        ],
+        christmas: [
+          '🎄 Santa brought a capsule machine 🎄',
+          '❄️ Snow is falling — make a wish ❄️',
+          '🎁 Good kids win (probably) 🎁',
+          '🔔 Jingle bells, smile or else 🔔'
+        ],
+        halloween: [
+          '🎃 Trick or treat — draw or else 🎃',
+          '🦇 A bat is guarding your capsule 🦇',
+          '👻 Haunted? Only by good luck 👻',
+          '🍬 Candy first, luck next 🍬'
+        ],
+        bloody: [
+          '🩸 Blood moon out, hearts open wide 🩸',
+          '🥀 One rose, one “I love you” 🥀',
+          '🖤 No logic tonight — just heartbeat 🖤',
+          '💔 Run out of hearts? Draw one 💔'
+        ],
+        programmer: [
+          '💻 IT dog, your info is useful 💻',
+          '🦆 PayPayDuck sent your luck 🦆',
+          '🧋 Smart cup full, luck loaded 🧋',
+          '🐛 No bugs in your code — just fate 🐛'
+        ],
+        cat: [
+          '🐾 Meow — luck approved by paw 🐾',
+          '🧶 Bat the yarn, get the snack 🧶',
+          '🐱 The boss says you may draw 🐱',
+          '🐟 Fish for supper, luck for later 🐟'
+        ],
+        hk: [
+          '🚋 Ding ding! Luck is arriving 🚋',
+          '🌃 The neon’s on, so is your luck 🌃',
+          '🧋 One milk tea, one smile 🧋',
+          '🥟 Yum cha first, draw later 🥟'
+        ],
+        noodle: [
+          '🍜 Up late again? Noodles first 🍜',
+          '🥢 Lucky rolls, happy tummy 🥢',
+          '🍥 Extra topping: a win 🍥',
+          '🥚 No night is too long with a supper 🥚'
+        ]
+      },
       tags: {
         prizes: '🎁 {n} prizes',
         rarest: '🏆 {pct}',
@@ -419,10 +572,41 @@
           halloween: 'Halloween 🎃',
           bloody: 'Bloody 🩸',
           programmer: 'IT dog 🐶',
-          cat: 'Cat 🐱'
+          cat: 'Cat 🐱',
+          hk: 'Hong Kong HK 🇭🇰',
+          noodle: 'Midnight noodle 🍜'
         },
         name: { title: 'Their name', hint: 'Shows at the top, up to 18 characters', placeholder: 'e.g. dumpling' },
         about: 'Love Gacha · a static page. Everything stays in this phone’s browser.<br>Share every prize and odd with them: <b>{n}</b> prizes / <b>{w}</b> total weight.'
+      },
+      eggs: {
+        title: '🥚 Hidden eggs',
+        hint: 'Twelve little secrets live in this machine. Poke the quiet corners, or take it to another world.',
+        open: 'Egg journal',
+        progress: 'Found {n} / {total}',
+        sheetTitle: '🥚 Egg journal',
+        sheetHint: 'Found ones light up; the rest come with a hint. Take your time.',
+        close: 'Got it',
+        locked: '???',
+        unlocked: 'Unlocked',
+        stillLocked: 'Not yet',
+        foundTitle: 'Hidden egg!',
+        foundText: 'You found the egg: “{name}”!',
+        allFound: 'All 12 eggs found — you’re the egg hunter!',
+        items: {
+          hello: { icon: '🥚', title: 'First pop', hint: 'Take your very first draw.' },
+          boop: { icon: '👆', title: 'Machine patter', hint: 'The cabinet likes a pat — tap it seven times.' },
+          ribbon: { icon: '🎊', title: 'Confetti ambush', hint: 'That ribbon up top — tap it five times.' },
+          night: { icon: '🦉', title: 'Night owl', hint: 'Still up between midnight and 5am? Draw once.' },
+          unicorn: { icon: '🦄', title: 'Mythic luck', hint: 'Draw the mythic grand prize.' },
+          share: { icon: '💌', title: 'Show-off', hint: 'Draw a prize, then tap “Share this prize”.' },
+          orbit: { icon: '🌍', title: '360° look', hint: 'Enter 3D view and drag the cabinet a full turn.' },
+          bilingual: { icon: '🌏', title: 'Two languages', hint: 'Switch the language once in Settings.' },
+          cod: { icon: '🐶', title: 'IT dog report', hint: 'Pick the IT dog skin and take a draw.' },
+          neon: { icon: '🪩', title: 'Neon night', hint: 'Pick the Hong Kong HK skin and take a draw.' },
+          noodle: { icon: '🍜', title: 'Long live supper', hint: 'Pick the Midnight noodle skin and take a draw.' },
+          paw: { icon: '🐾', title: 'Certified cat staff', hint: 'Pick the Cat skin and take a draw.' }
+        }
       },
       welcome: {
         title: 'First, who is it for',

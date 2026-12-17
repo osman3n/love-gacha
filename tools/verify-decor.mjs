@@ -32,7 +32,7 @@ async function waitFor(page, expr, tries = 80, ms = 150) {
    width — far below every measured clearance (worst is 0.13). */
 const SAFE_MARGIN = 0.02;
 
-const SKINS = ['sweet', 'boyfriend', 'christmas', 'halloween', 'bloody', 'programmer', 'cat'];
+const SKINS = ['sweet', 'boyfriend', 'christmas', 'halloween', 'bloody', 'programmer', 'cat', 'hk', 'noodle'];
 const SIZES = [[393, 852], [430, 932]];
 
 const CHIP = `(function () {
@@ -112,7 +112,7 @@ try {
     check(skin + ' skin: no floating piece touches another', a.minPair > SAFE_MARGIN, a.minPair);
     await screenshot(page, path.join(root, '.tmp', 'shots', 'decor-audit-' + skin + '.png'));
   }
-  check('all seven skins keep a positive margin (worst ' + worst + ')', worst > SAFE_MARGIN, worst);
+  check('all nine skins keep a positive margin (worst ' + worst + ')', worst > SAFE_MARGIN, worst);
 
   /* while the cabinet is spinning up and the coin is in the air the decor
      keeps a wider berth than during idle — audit again with the theme reset */

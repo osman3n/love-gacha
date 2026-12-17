@@ -33,6 +33,12 @@
     <span class="backdrop__blob backdrop__blob--a"></span>
     <span class="backdrop__blob backdrop__blob--b"></span>
     <span class="backdrop__stripe"></span>
+    <span class="backdrop__glyph backdrop__glyph--1"></span>
+    <span class="backdrop__glyph backdrop__glyph--2"></span>
+    <span class="backdrop__glyph backdrop__glyph--3"></span>
+    <span class="backdrop__glyph backdrop__glyph--4"></span>
+    <span class="backdrop__glyph backdrop__glyph--5"></span>
+    <span class="backdrop__glyph backdrop__glyph--6"></span>
   </div>
 
   <canvas id="fxCanvas" aria-hidden="true"></canvas>
@@ -241,6 +247,22 @@
       <div class="sheet__foot">
         <button class="btn btn--ghost btn--sm" data-close="sheetBalanced">取消</button>
         <button class="btn btn--gold btn--sm" id="btnApplyBalanced">套用</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="sheetEggs" role="dialog" aria-modal="true" aria-labelledby="eggsTitle">
+    <div class="sheet__scrim" data-close="sheetEggs"></div>
+    <div class="sheet__panel">
+      <div class="sheet__head">
+        <h2 class="sheet__title" id="eggsTitle">🥚 彩蛋圖鑑</h2>
+        <div class="topbar__spacer"></div>
+        <button class="icon-btn" data-close="sheetEggs" aria-label="關閉">✕</button>
+      </div>
+      <p class="sheet__hint" id="eggsHint">搵到嘅會亮起，未搵到嘅都有提示。</p>
+      <div class="sheet__body" id="eggsBody"></div>
+      <div class="sheet__foot">
+        <button class="btn btn--sm" data-close="sheetEggs">知道了</button>
       </div>
     </div>
   </div>

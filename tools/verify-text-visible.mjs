@@ -206,7 +206,7 @@ for (const size of SIZES) {
     await screenshot(page, `.tmp/shots/qa-play-${lang}-${size.w}.png`);
 
     // 3) every sheet
-    for (const sheet of ['sheetEdit', 'sheetOdds', 'sheetHistory', 'sheetShare', 'sheetSettings', 'sheetBalanced']) {
+    for (const sheet of ['sheetEdit', 'sheetOdds', 'sheetHistory', 'sheetShare', 'sheetSettings', 'sheetBalanced', 'sheetEggs']) {
       await evaluate(page, `window.__loveGacha.openSheet('${sheet}')`);
       await sleep(430);
       // let the slide-in finish so nothing is measured mid-transition
