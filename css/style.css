@@ -1726,36 +1726,43 @@ body.reduce-motion .reveal__card-anim::after { animation: none !important; }
   z-index: 8;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: calc(var(--u) * 6) calc(var(--u) * 11);
+  gap: 4px;
+  min-height: 28px;
+  padding: calc(var(--u) * 3.5) calc(var(--u) * 8.5);
   border-radius: 999px;
-  border: 1.5px solid rgba(255, 255, 255, 0.5);
-  background: rgba(44, 14, 62, 0.72);
-  color: #fff7ff;
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  background: linear-gradient(180deg, rgba(255, 253, 255, 0.92), rgba(255, 240, 250, 0.8));
+  color: #58266f;
   font-family: var(--font-body);
   font-weight: 600;
-  font-size: max(11px, calc(var(--u) * 11));
+  font-size: max(11px, calc(var(--u) * 10));
   line-height: 1.2;
   white-space: nowrap;
-  box-shadow: 0 calc(var(--u) * 4) calc(var(--u) * 12) rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  box-shadow: 0 2px 7px rgba(94, 42, 118, 0.2), inset 0 1px 0 #fff;
+  -webkit-backdrop-filter: blur(9px) saturate(1.15);
+  backdrop-filter: blur(9px) saturate(1.15);
   cursor: pointer;
   transition: transform 0.18s var(--ease-pop), opacity 0.2s, visibility 0.2s;
 }
-.view-chip:active { transform: scale(0.94); }
+/* Keep the compact visual capsule but give it a full 44pt touch target. */
+.view-chip::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 999px;
+}
+.view-chip:active { transform: scale(0.93); background: linear-gradient(180deg, #fff, rgba(255, 222, 240, 0.9)); }
 .view-chip__pulse {
-  width: 7px;
-  height: 7px;
+  width: 5px;
+  height: 5px;
+  flex: 0 0 auto;
   border-radius: 50%;
-  background: #7dffcb;
-  box-shadow: 0 0 0 0 rgba(125, 255, 203, 0.7);
-  animation: view-pulse 2.2s ease-out infinite;
+  background: #39d6a1;
+  animation: view-pulse 2.6s ease-out infinite;
 }
 @keyframes view-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(125, 255, 203, 0.75); }
-  70%, 100% { box-shadow: 0 0 0 7px rgba(125, 255, 203, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(57, 214, 161, 0.7); }
+  70%, 100% { box-shadow: 0 0 0 5px rgba(57, 214, 161, 0); }
 }
 
 .view-exit {

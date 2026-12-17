@@ -461,14 +461,96 @@ import * as THREE from '../vendor/three.module.min.js';
   }
   placeCapsules();
 
-  /* Heart palette, kept for the draw film. The old free-floating hearts
-     were removed: they orbited across the cabinet. */
+  /* Heart palette shared by the floating halo, the backdrop mini hearts and
+     the draw film. */
   var heartMats = [
     new THREE.MeshStandardMaterial({ color: 0xff5ea5, roughness: 0.22, metalness: 0.05, envMapIntensity: 1.0 }),
     new THREE.MeshStandardMaterial({ color: 0xffc247, roughness: 0.2, metalness: 0.55, envMapIntensity: 1.2 }),
     new THREE.MeshStandardMaterial({ color: 0x9a7bff, roughness: 0.24, metalness: 0.05, envMapIntensity: 1.0 }),
     new THREE.MeshStandardMaterial({ color: 0x46e0ba, roughness: 0.24, metalness: 0.05, envMapIntensity: 1.0 })
   ];
+
+  /* ----------------------------------------------------- floating hearts
+     A halo of 3D hearts circling the glass dome. They are parented to `root`,
+     so every turntable yaw, tilt and bob of the play screen is applied to the
+     cabinet and its halo together: the ring can never swing through the
+     machine. Geometry budget (root-local): halo radius 1.56, largest heart
+     max bounding radius ≈ 0.285 → inner reach 1.275, which clears the dome
+     (radius 1.2 around y 0.62), the rim (outer radius 1.205) and sits above
+     the body top (y 0), while the outer reach 1.845 stays inside the camera
+     frustum (half-width ≈ 1.95 at z 0). All six share one angular speed, so
+     their 60° spacing — a 1.56 chord — never closes. */
+  var HEART_SPEED = 0.2;
+  var hearts = [];
+  var heartSpecs = [
+    { angle: 0.42, radius: 1.56, y: 0.46, size: 0.135, mat: 0 },
+    { angle: 1.47, radius: 1.56, y: 0.62, size: 0.115, mat: 1 },
+    { angle: 2.52, radius: 1.56, y: 0.88, size: 0.12, mat: 0 },
+    { angle: 3.56, radius: 1.56, y: 0.99, size: 0.105, mat: 3 },
+    { angle: 4.61, radius: 1.56, y: 0.74, size: 0.13, mat: 2 },
+    { angle: 5.66, radius: 1.56, y: 0.52, size: 0.11, mat: 1 }
+  ];
+  heartSpecs.forEach(function (s, i) {
+    var mesh = new THREE.Mesh(makeHeartGeometry(s.size), heartMats[s.mat]);
+    mesh.castShadow = false;
+    root.add(mesh);
+    hearts.push(Object.assign({ mesh: mesh, phase: i * 1.3 }, s));
+  });
+
+  /* ------------------------------------------------------ floating decor
+     A slow carousel of capsules, mini hearts, gem stars and donut rings that
+     floats around the lower half of the cabinet. All toys ride one ring of
+     radius 1.84 with one angular speed, so neighbour spacing is frozen at a
+     0.819 chord — wider than any two toys together. Geometry budget: the
+     largest toy bounding radius is ≈ 0.295 → inner reach 1.545, which clears
+     the body/corners (max radial 1.467) and every low kit prop (halloween
+     wings 1.46, programmer tail 1.465, cat tail 1.56 but below -1.66). The
+     whole carousel lives under `root`, so it turns and tilts with the
+     cabinet and the clearance holds at any 360° angle. */
+  var TOY_RING_RADIUS = 1.84;
+  var TOY_SPEED = 0.16;
+  var backdropToys = [];
+  var backdropGroup = new THREE.Group();
+  root.add(backdropGroup);
+  (function buildBackdrop() {
+    var starGeo = new THREE.OctahedronGeometry(0.13, 0);
+    var ringGeo = new THREE.TorusGeometry(0.15, 0.06, 12, 24);
+    var count = 14;
+    for (var i = 0; i < count; i++) {
+      var kind = i % 4; // 0 capsule, 1 mini heart, 2 gem star, 3 donut
+      var mesh;
+      if (kind === 0) {
+        var mat = new THREE.MeshStandardMaterial({ map: capsuleTextures[i % capsuleTextures.length], roughness: 0.3, metalness: 0.0, envMapIntensity: 0.9 });
+        mesh = new THREE.Mesh(new THREE.SphereGeometry(0.14 + (i % 3) * 0.03, 20, 14), mat);
+        mesh.userData.capsule = true;
+        mesh.userData.texIndex = i % capsuleTextures.length;
+      } else if (kind === 1) {
+        mesh = new THREE.Mesh(makeHeartGeometry(0.11 + (i % 2) * 0.03), heartMats[i % heartMats.length]);
+      } else if (kind === 2) {
+        mesh = new THREE.Mesh(starGeo, matGold);
+        mesh.scale.set(1, 1.35, 0.8);
+      } else {
+        mesh = new THREE.Mesh(ringGeo, i % 8 === 3 ? matDeep : matMint);
+      }
+      mesh.castShadow = false;
+      backdropGroup.add(mesh);
+      var phase = i * 2.39996;
+      backdropToys.push({
+        mesh: mesh,
+        kind: kind,
+        angle: (i / count) * Math.PI * 2 + 0.35,
+        radius: TOY_RING_RADIUS,
+        y: -1.02 + ((i * 5) % count) / (count - 1) * 0.62,
+        speed: TOY_SPEED,
+        phase: phase,
+        bob: 0.04 + (i % 3) * 0.025,
+        bobSpeed: 0.75 + (i % 4) * 0.17,
+        baseRotX: phase * 0.5,
+        baseRotY: phase,
+        spinY: 0.2 + (i % 3) * 0.12
+      });
+    }
+  })();
   /* Soft contact shadow under the cabinet */
   var ground = new THREE.Mesh(
     new THREE.PlaneGeometry(7, 7),
@@ -833,6 +915,13 @@ import * as THREE from '../vendor/three.module.min.js';
     for (var i = 0; i < capsules.length; i++) {
       capsules[i].mesh.material.map = capsuleTextures[i % capsuleTextures.length];
       capsules[i].mesh.material.needsUpdate = true;
+    }
+    for (var b = 0; b < backdropToys.length; b++) {
+      var toy = backdropToys[b];
+      if (toy.mesh.userData && toy.mesh.userData.capsule) {
+        toy.mesh.material.map = capsuleTextures[(b + 3) % capsuleTextures.length];
+        toy.mesh.material.needsUpdate = true;
+      }
     }
     for (var k in kitGroups) kitGroups[k].visible = (k === currentSkin);
     for (var kk in kitKnobs) kitKnobs[kk].visible = (kk === currentSkin);
@@ -1527,6 +1616,39 @@ import * as THREE from '../vendor/three.module.min.js';
     return false;
   }
 
+  /* Floating hearts: a rigid halo around the dome. One shared angular speed
+     (plus shared spin/charge surges) keeps the spacing; the radius never
+     changes, so the inner reach stays clear of the glass. The backdrop toys
+     are a rigid carousel on a lower, wider ring. Both rings live under
+     `root`, the cabinet group, so yaw, tilt, bob and the play-screen spin
+     move the whole scene as one piece. */
+  function placeDecor(t, spinV, chargeV) {
+    var haloAngle = t * HEART_SPEED + spinV * Math.sin(t * 3) * 0.14 + chargeV * Math.sin(t * 24) * 0.03;
+    for (var hi = 0; hi < hearts.length; hi++) {
+      var hh = hearts[hi];
+      var ha = hh.angle + haloAngle;
+      hh.mesh.position.set(
+        Math.cos(ha) * hh.radius,
+        hh.y + Math.sin(t * 1.3 + hh.phase) * 0.05 + spinV * Math.sin(t * 9 + hh.phase) * 0.03 + chargeV * Math.sin(t * 22 + hh.phase) * 0.012,
+        Math.sin(ha) * hh.radius
+      );
+      hh.mesh.rotation.y = t * 0.7 + hh.phase;
+      hh.mesh.rotation.z = Math.sin(t * 1.1 + hh.phase) * 0.35;
+    }
+    var ringAngle = t * TOY_SPEED + spinV * Math.sin(t * 2) * 0.07;
+    for (var bi = 0; bi < backdropToys.length; bi++) {
+      var bt = backdropToys[bi];
+      var ba = bt.angle + ringAngle;
+      bt.mesh.position.set(
+        Math.cos(ba) * bt.radius,
+        bt.y + Math.sin(t * bt.bobSpeed + bt.phase) * bt.bob,
+        Math.sin(ba) * bt.radius
+      );
+      bt.mesh.rotation.y = bt.baseRotY + t * bt.spinY;
+      bt.mesh.rotation.x = bt.baseRotX + Math.sin(t * 0.6 + bt.phase) * 0.25;
+    }
+  }
+
   function animate(now) {
     var dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 0.016;
     lastTime = now;
@@ -1609,6 +1731,8 @@ import * as THREE from '../vendor/three.module.min.js';
     }
     for (var ti = 0; ti < kitTweens.length; ti++) kitTweens[ti].fn(t);
 
+    placeDecor(t, spin, charge);
+
     /* Draw film: coin to capsule to cracking open, plus drifting particles */
     drawUpdate(dt, t);
     drawParticles(dt, t);
@@ -1642,6 +1766,7 @@ import * as THREE from '../vendor/three.module.min.js';
       var cj = capsules[j];
       cj.mesh.position.set(cj.px, cj.py, cj.pz);
     }
+    placeDecor(clock, 0, 0);
     renderer.render(scene, camera);
   }
 
@@ -1723,6 +1848,116 @@ import * as THREE from '../vendor/three.module.min.js';
     fallback();
   });
 
+  /* Tooling diagnostic (never called during play): proves the floating decor
+     is clear of the cabinet and of every other floating piece. Each floating
+     mesh is measured by its bounding sphere; the cabinet is sampled as its
+     actual visible triangles, all in root-local space — the space the decor
+     rides in — so yaw, tilt and bob cannot change the answer. Many moments of
+     the idle loop plus both spin and charge extremes are tested. Returns the
+     tightest clearance found in scene units; <= 0 means an intersection. */
+  function auditDecor() {
+    root.updateMatrixWorld(true);
+    var invRoot = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    var structure = [];
+    var excl = [];
+    for (var ei = 0; ei < hearts.length; ei++) excl.push(hearts[ei].mesh);
+    backdropGroup.traverse(function (o) { if (o.isMesh) excl.push(o); });
+
+    root.traverse(function (o) {
+      if (!o.isMesh || excl.indexOf(o) !== -1) return;
+      /* Light-only effects (additive ray sheets, rings, glows) are not solid
+         things decor could pass through; the audit only judges matter. */
+      var away = o.material;
+      if (away && away.blending === THREE.AdditiveBlending) return;
+      var p = o, hidden = false;
+      while (p && p !== root) { if (p.visible === false) { hidden = true; break; } p = p.parent; }
+      if (hidden) return;
+      var geo = o.geometry;
+      if (!geo || !geo.attributes || !geo.attributes.position) return;
+      var pos = geo.attributes.position;
+      var idx = geo.index;
+      var local = new THREE.Matrix4().multiplyMatrices(invRoot, o.matrixWorld);
+      var tris = [];
+      var lo = new THREE.Vector3(Infinity, Infinity, Infinity);
+      var hi = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
+      var count = idx ? idx.count : pos.count;
+      for (var t = 0; t < count; t += 3) {
+        var a = new THREE.Vector3().fromBufferAttribute(pos, idx ? idx.getX(t) : t).applyMatrix4(local);
+        var b = new THREE.Vector3().fromBufferAttribute(pos, idx ? idx.getX(t + 1) : t + 1).applyMatrix4(local);
+        var c = new THREE.Vector3().fromBufferAttribute(pos, idx ? idx.getX(t + 2) : t + 2).applyMatrix4(local);
+        tris.push(new THREE.Triangle(a, b, c));
+        lo.min(a); lo.min(b); lo.min(c);
+        hi.max(a); hi.max(b); hi.max(c);
+      }
+      if (!tris.length) return;
+      var center = lo.clone().add(hi).multiplyScalar(0.5);
+      var radius = hi.clone().sub(lo).length() * 0.5;
+      structure.push({
+        tris: tris, center: center, radius: radius,
+        label: (o.name || o.geometry.type || 'mesh') + '#' + structure.length +
+          (o.parent && o.parent !== root ? ' @' + (o.parent.name || o.parent.type) : '')
+      });
+    });
+
+    function decorSpheres() {
+      var list = [];
+      function push(mesh, kind) {
+        var g = mesh.geometry;
+        if (!g.boundingSphere) g.computeBoundingSphere();
+        var sp = g.boundingSphere.clone().applyMatrix4(mesh.matrixWorld);
+        sp.center.applyMatrix4(invRoot);
+        list.push({ kind: kind, center: sp.center, radius: sp.radius });
+      }
+      for (var h = 0; h < hearts.length; h++) push(hearts[h].mesh, 'heart');
+      for (var b = 0; b < backdropToys.length; b++) push(backdropToys[b].mesh, 'toy');
+      return list;
+    }
+
+    var closest = new THREE.Vector3();
+    var minStructure = Infinity, minPair = Infinity;
+    var worst = null;
+    var combos = [[0, 0], [1, 0], [0, 1], [1, 1]];
+    var samples = 0;
+    for (var ci = 0; ci < combos.length; ci++) {
+      for (var k = 0; k < 36; k++) {
+        var t = k * 2.3 + ci * 0.37;
+        placeDecor(t, combos[ci][0], combos[ci][1]);
+        root.updateMatrixWorld(true);
+        var dec = decorSpheres();
+        samples++;
+        for (var i = 0; i < dec.length; i++) {
+          for (var j = i + 1; j < dec.length; j++) {
+            var d = dec[i].center.distanceTo(dec[j].center) - dec[i].radius - dec[j].radius;
+            if (d < minPair) minPair = d;
+          }
+        }
+        for (var di = 0; di < dec.length; di++) {
+          var s = dec[di];
+          for (var si = 0; si < structure.length; si++) {
+            var mesh = structure[si];
+            var lower = s.center.distanceTo(mesh.center) - mesh.radius - s.radius;
+            if (lower >= minStructure) continue;
+            for (var ti = 0; ti < mesh.tris.length; ti++) {
+              mesh.tris[ti].closestPointToPoint(s.center, closest);
+              var gap = closest.distanceTo(s.center) - s.radius;
+              if (gap < minStructure) {
+                minStructure = gap;
+                worst = { kind: s.kind, index: di, time: t, spin: combos[ci][0], charge: combos[ci][1], gap: gap, mesh: mesh.label };
+              }
+            }
+          }
+        }
+      }
+    }
+    placeDecor(clock, spin, charge);
+    root.updateMatrixWorld(true);
+    return {
+      samples: samples, hearts: hearts.length, toys: backdropToys.length, meshCount: structure.length,
+      minStructure: Number(minStructure.toFixed(4)), minPair: Number(minPair.toFixed(4)),
+      clear: minStructure > 0 && minPair > 0, worst: worst
+    };
+  }
+
   /* Go */
   applyTheme(document.documentElement.getAttribute('data-skin') || 'sweet');
   resize();
@@ -1747,7 +1982,19 @@ import * as THREE from '../vendor/three.module.min.js';
       renderOnce(performance.now());
     },
     orbit: function () { return { yaw: orbit.yaw, targetYaw: orbit.targetYaw, pitch: orbit.pitch, targetPitch: orbit.targetPitch, viewing: viewing, dragging: orbit.dragging }; },
-    backdropCount: function () { return kitMeshCount; },
+    backdropCount: function () { return kitMeshCount + hearts.length + backdropToys.length; },
+    decor: function () {
+      return {
+        hearts: hearts.length,
+        toys: backdropToys.length,
+        kits: kitMeshCount,
+        heartRing: { radius: 1.56, radiusMin: 1.56, radiusMax: 1.56, speed: HEART_SPEED, count: hearts.length },
+        toyRing: { radius: TOY_RING_RADIUS, speed: TOY_SPEED, count: backdropToys.length },
+        anchored: hearts.every(function (h) { return h.mesh.parent === root; }) &&
+          backdropGroup.parent === root && backdropGroup.children.length === backdropToys.length
+      };
+    },
+    auditDecor: auditDecor,
     phase: function () { return draw.phase; },
     phaseInfo: function () {
       return { phase: draw.phase, tier: draw.tier, camKick: camKick, exposure: renderer.toneMappingExposure,
